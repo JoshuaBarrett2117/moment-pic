@@ -20,6 +20,6 @@
     "test": "npm run test:server && npm run test:web && npm run lint && npm run build:server && npm run build:web"
   },
   "overrides": {
-    "minimatch": "^11.0.5"
+    "minimatch": "^11.0.8"
   }
 }

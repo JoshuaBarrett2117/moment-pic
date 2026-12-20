@@ -94,11 +94,11 @@ export const getQualityLabel = (preset: ImageQualityPreset): string => {
 
 export const getPreloadHint = (preset: ImageQualityPreset): string | null => {
   if (preset === 'original') {
-    return '当前档位只预加载下一张';
+    return '原图档位只预先加载下一张，翻页时可能稍等片刻。';
   }
 
   if (preset === 'high') {
-    return '当前档位会减少相邻预加载';
+    return '高清档位会减少相邻图片的预先加载。';
   }
 
   return null;

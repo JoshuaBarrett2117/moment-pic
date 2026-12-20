@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AlertCircle, ArrowRight, Camera, Info, Lock, PersonStanding } from 'lucide-react';
+import { AlertCircle, ArrowRight, Camera, Lock, User } from 'lucide-react';
 import { useAuth } from '../hooks';
 import { WobblyButton } from './WobblyButton';
 
@@ -10,7 +10,7 @@ interface LoginScreenProps {
 
 export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, onAuthError }) => {
   const { login } = useAuth();
-  const [username, setUsername] = useState('admin');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -67,13 +67,14 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, onAuthError }
           <div className="flex flex-col gap-2">
             <label htmlFor="login-username" className="ml-1 text-sm font-medium text-on-surface-variant">账号</label>
             <div className="mp-field flex items-center px-4 py-3">
-              <PersonStanding className="mr-3 h-5 w-5 text-outline" />
+              <User className="mr-3 h-5 w-5 text-outline" />
               <input
                 id="login-username"
                 className="w-full border-none bg-transparent text-on-surface outline-none focus:ring-0"
-                placeholder="请输入账号（默认 admin）"
+                placeholder="请输入账号"
                 type="text"
                 autoComplete="username"
+                autoFocus
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 disabled={isLoading}
@@ -103,13 +104,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, onAuthError }
             <ArrowRight className="h-5 w-5" />
           </WobblyButton>
         </form>
-
-        <div className="flex items-start gap-2 rounded-xl bg-surface-container px-4 py-3 text-xs leading-relaxed text-outline">
-          <Info className="mt-0.5 h-4 w-4 shrink-0" />
-          <p>
-            当前版本仅支持账号密码登录。默认账号为 <code className="text-on-surface">admin</code>，密码以部署环境配置为准。登录后筛选与浏览状态会自动保留。
-          </p>
-        </div>
 
         <div className="text-center text-xs text-outline/70">Moment Pic · 为你的回忆而设计</div>
       </section>

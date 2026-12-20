@@ -2,6 +2,13 @@
 
 ## 未发布
 
+### 止血（2026-12-20）
+- 部署后旧标签页白屏：新版本上线后旧哈希的页面 chunk 已 404，之前点「设置」等按需加载的页面会整页白屏。现在监听 Vite 的 `vite:preloadError` 自动刷新一次拿到新版本（`sessionStorage` 记录刷新时间，30 秒内再次失败不再刷新，避免死循环）；顶层新增 `AppErrorBoundary`，刷新后仍失败显示「页面已更新 · 刷新页面」，其它运行时错误显示「页面出错了」兜底页，不再只剩背景。
+- 图集详情布局跳动（CLS）：网格模式的格子去掉 `content-visibility: auto`（`mp-cv`）。首帧格子按 320px 占位尺寸布局、下一帧才按真实尺寸绘制，整片网格跳动，本地实测冷加载 CLS 最高 0.91、从列表点进 0.40（约 4 成复现）；改后冷加载 ≤ 0.004、点进 0。网格已由 VirtualGrid 虚拟化，不需要 content-visibility；等高拼图仍保留。
+- 查看器：去掉照片上方常驻的「当前档位只预加载下一张」，说明移到画质面板底部；去掉压在照片下沿的「Esc 关闭 · ←→ 切换 · 滚轮缩放」与触屏「左右滑动切换…」提示，改为工具栏新增「?」按钮切换的操作提示面板；每台设备第一次打开查看器时自动显示 3 秒后淡出（`localStorage` 键 `moment-pic:viewer-hints-seen`）。
+- 登录页不再向访客透露默认账号：去掉「默认账号为 admin…」说明和占位提示，账号框不再预填 admin，图标换成 User，账号框自动聚焦。
+- 依赖：合入 Dependabot #48 的 13 项 minor/patch 升级（ws 8.23.2 修复自动 pong 内存耗尽 DoS、fastify 5.12.10、sharp 0.35.6、vite 8.4.4 等）；根 `overrides.minimatch` 从 `^11.0.5`（落在受影响范围 7.4.0–11.0.7）改为 `^11.0.8`，`npm audit fix` 顺带升级 glob、semver；`npm audit --omit=dev` 0 个漏洞，CI 恢复绿色。
+
 ### 新功能
 - 内网访问默认原图：内外网共用同一个域名（内网靠 hosts 指向 NAS 局域网 IP），前端分不出来，改由服务端按客户端 IP（`request.ip`，受 `TRUSTED_PROXIES` 影响）判断。新增环境变量 `LAN_CIDRS`（内网网段，默认 RFC1918 + IPv6 ULA + 链路本地）与 `LAN_EXCLUDE_IPS`（NAS 自身 / docker 网关 / frp 来源等按外网处理）；回环地址永远算外网，`::ffff:` 映射地址按 IPv4 判断，非法 CIDR 拒绝启动。
 - 新接口 `GET /api/v1/network`（需登录）返回 `{ network: "lan" | "wan", clientIp }`；分享页的 `auth` / `session` 返回 `network`（不含 IP）。

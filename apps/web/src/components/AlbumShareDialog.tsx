@@ -1,4 +1,5 @@
-import { type FC, useMemo, useState } from 'react';
+import { type FC, useMemo, useRef, useState } from 'react';
+import { useModal } from '../hooks/useModal';
 import { Copy, Loader2, RefreshCw, Share2, X } from 'lucide-react';
 import { createAlbumShare } from '../hooks';
 import { useToast } from './Toast';
@@ -33,6 +34,9 @@ export const AlbumShareDialog: FC<AlbumShareDialogProps> = ({ albumId, albumName
   const [shareUrl, setShareUrl] = useState('');
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  // 模态：背景 inert、焦点锁在弹窗内、Esc 关闭、关闭后焦点回到「分享」按钮
+  useModal(dialogRef, { onEscape: onClose });
   const shareText = shareUrl
     ? [
       `图集：${albumName}`,
@@ -95,18 +99,27 @@ export const AlbumShareDialog: FC<AlbumShareDialogProps> = ({ albumId, albumName
   };
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center mp-scrim px-4">
-      <div className="w-full max-w-md mp-glass-solid rounded-[20px] p-6">
+    <div className="fixed inset-0 z-[80] flex items-center justify-center mp-scrim px-4" onClick={onClose}>
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="album-share-title"
+        aria-describedby="album-share-name"
+        className="w-full max-w-md mp-glass-solid rounded-[20px] p-6"
+        onClick={(event) => event.stopPropagation()}
+      >
         <div className="mb-4 flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <h3 className="truncate font-headline text-xl font-bold text-on-surface">分享图集</h3>
-            <p className="mt-1 truncate text-xs text-outline">{albumName}</p>
+            <h3 id="album-share-title" className="truncate font-headline text-xl font-bold text-on-surface">分享图集</h3>
+            <p id="album-share-name" className="mt-1 truncate text-xs text-outline">{albumName}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface"
-            title="关闭"
+            className="mp-hit flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-outline transition-colors hover:bg-surface-container-high hover:text-on-surface"
+            title="关闭（Esc）"
+            aria-label="关闭"
           >
             <X className="h-5 w-5" />
           </button>
@@ -120,13 +133,14 @@ export const AlbumShareDialog: FC<AlbumShareDialogProps> = ({ albumId, albumName
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 type="text"
-                className="min-w-0 flex-1 rounded-md border border-outline/20 bg-surface-container-low px-3 py-2 text-sm text-on-surface outline-none transition-colors focus:border-primary"
+                className="min-w-0 flex-1 rounded-md border border-outline/20 bg-surface-container-low px-3 py-2 text-sm text-on-surface mp-input transition-colors focus:border-primary"
               />
               <button
                 type="button"
                 onClick={() => setPassword(generateSharePassword())}
                 className="flex h-10 w-10 items-center justify-center rounded-md bg-surface-container-high text-outline transition-colors hover:text-on-surface"
                 title="随机生成密码"
+                aria-label="随机生成密码"
               >
                 <RefreshCw className="h-4 w-4" />
               </button>
@@ -139,7 +153,7 @@ export const AlbumShareDialog: FC<AlbumShareDialogProps> = ({ albumId, albumName
               value={expiresAt}
               onChange={(event) => setExpiresAt(event.target.value)}
               type="datetime-local"
-              className="w-full rounded-md border border-outline/20 bg-surface-container-low px-3 py-2 text-sm text-on-surface outline-none transition-colors focus:border-primary"
+              className="w-full rounded-md border border-outline/20 bg-surface-container-low px-3 py-2 text-sm text-on-surface mp-input transition-colors focus:border-primary"
             />
           </label>
 
@@ -149,7 +163,7 @@ export const AlbumShareDialog: FC<AlbumShareDialogProps> = ({ albumId, albumName
             </div>
           )}
 
-          {error && <p className="text-sm text-error">{error}</p>}
+          {error && <p role="alert" className="text-sm text-error">{error}</p>}
 
           <div className="flex justify-end gap-2">
             {shareUrl ? (

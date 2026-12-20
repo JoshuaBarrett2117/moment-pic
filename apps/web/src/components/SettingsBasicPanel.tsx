@@ -53,7 +53,7 @@ const QualitySelect: FC<{ label: string; value: ImageQualityPreset; disabled: bo
     value={value}
     onChange={(event) => { void onChange(event.target.value as ImageQualityPreset); }}
     disabled={disabled}
-    className="rounded-xl border border-outline/20 bg-surface px-4 py-2 font-semibold text-on-surface outline-none focus:border-primary disabled:opacity-50"
+    className="rounded-xl border border-outline/20 bg-surface px-4 py-2 font-semibold text-on-surface mp-input focus:border-primary disabled:opacity-50"
   >
     <option value="low">省流</option>
     <option value="balanced">均衡</option>
@@ -140,7 +140,7 @@ export const SettingsBasicPanel: FC<SettingsBasicPanelProps> = ({
                   }
                 }}
                 disabled={isSavingConfig}
-                className="rounded-xl border border-outline/20 bg-surface px-4 py-2 font-semibold text-on-surface outline-none focus:border-primary disabled:opacity-50"
+                className="rounded-xl border border-outline/20 bg-surface px-4 py-2 font-semibold text-on-surface mp-input focus:border-primary disabled:opacity-50"
               >
                 <option value="page">翻页滑动</option>
                 <option value="normal">常规淡入</option>
@@ -208,7 +208,7 @@ export const SettingsBasicPanel: FC<SettingsBasicPanelProps> = ({
                       }
                     }}
                     disabled={isSavingConfig}
-                    className="w-20 rounded-xl border border-outline/20 bg-surface px-3 py-2 text-center font-semibold text-on-surface outline-none focus:border-primary disabled:opacity-50"
+                    className="w-20 rounded-xl border border-outline/20 bg-surface px-3 py-2 text-center font-semibold text-on-surface mp-input focus:border-primary disabled:opacity-50"
                   />
                   <span className="text-sm text-outline">张</span>
                 </div>
@@ -227,7 +227,7 @@ export const SettingsBasicPanel: FC<SettingsBasicPanelProps> = ({
                       }
                     }}
                     disabled={isSavingConfig}
-                    className="w-20 rounded-xl border border-outline/20 bg-surface px-3 py-2 text-center font-semibold text-on-surface outline-none focus:border-primary disabled:opacity-50"
+                    className="w-20 rounded-xl border border-outline/20 bg-surface px-3 py-2 text-center font-semibold text-on-surface mp-input focus:border-primary disabled:opacity-50"
                   />
                   <span className="text-sm text-outline">张</span>
                 </div>
@@ -248,7 +248,7 @@ export const SettingsBasicPanel: FC<SettingsBasicPanelProps> = ({
             value={newPath}
             onChange={(event) => setNewPath(event.target.value)}
             placeholder="例如: /volume1/pb1/photos"
-            className="w-full px-4 py-3 bg-surface-container-lowest border border-outline/20 rounded-xl focus:border-primary focus:outline-none"
+            className="w-full px-4 py-3 bg-surface-container-lowest border border-outline/20 rounded-xl mp-input focus:border-primary"
           />
         </div>
         <div>
@@ -258,7 +258,7 @@ export const SettingsBasicPanel: FC<SettingsBasicPanelProps> = ({
             value={newName}
             onChange={(event) => setNewName(event.target.value)}
             placeholder="例如: 我的照片"
-            className="w-full px-4 py-3 bg-surface-container-lowest border border-outline/20 rounded-xl focus:border-primary focus:outline-none"
+            className="w-full px-4 py-3 bg-surface-container-lowest border border-outline/20 rounded-xl mp-input focus:border-primary"
           />
         </div>
         <WobblyButton onClick={addLibraryRoot} disabled={!newPath.trim() || isAdding} className="self-start">
@@ -323,27 +323,27 @@ export const SettingsBasicPanel: FC<SettingsBasicPanelProps> = ({
               <div className="flex items-center gap-2">
                 {editingId === root.id ? (
                   <>
-                    <button onClick={saveEdit} className="p-2 text-green-500 hover:text-green-400 transition-colors" title="保存">
+                    <button onClick={saveEdit} className="p-2 text-green-500 hover:text-green-400 transition-colors" title="保存" aria-label="保存">
                       <Check className="w-5 h-5" />
                     </button>
-                    <button onClick={cancelEdit} className="p-2 text-red-500 hover:text-red-400 transition-colors" title="取消">
+                    <button onClick={cancelEdit} className="p-2 text-red-500 hover:text-red-400 transition-colors" title="取消" aria-label="取消">
                       <X className="w-5 h-5" />
                     </button>
                   </>
                 ) : (
                   <>
-                    <button onClick={() => startEdit(root)} className="p-2 text-outline hover:text-primary transition-colors" title="编辑">
+                    <button onClick={() => startEdit(root)} className="p-2 text-outline hover:text-primary transition-colors" title="编辑" aria-label="编辑">
                       <Edit2 className="w-5 h-5" />
                     </button>
                     <button
                       onClick={() => scanLibraryRoot(root.id)}
                       disabled={isScanning(root.id)}
                       className="p-2 text-outline hover:text-primary transition-colors disabled:opacity-50"
-                      title="扫描此目录"
+                      title="扫描此目录" aria-label="扫描此目录"
                     >
                       <RefreshCw className={`w-5 h-5 ${isScanning(root.id) ? 'animate-spin' : ''}`} />
                     </button>
-                    <button onClick={() => deleteRoot(root.id)} className="p-2 text-outline hover:text-error transition-colors" title="删除">
+                    <button onClick={() => deleteRoot(root.id)} className="p-2 text-outline hover:text-error transition-colors" title="删除" aria-label="删除">
                       <Trash2 className="w-5 h-5" />
                     </button>
                   </>

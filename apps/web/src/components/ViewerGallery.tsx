@@ -2,6 +2,7 @@ import { type FC, useCallback, useEffect, useMemo, useRef, useState } from 'reac
 import { getAssetThumbnailPresentation } from '../lib/asset-thumbnail';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { useMobile } from '../hooks';
+import { useModal } from '../hooks/useModal';
 import { type ImageQualityPreset, type NetworkKind, type QualitySource, readDeviceQualityMode, resolveViewerDefaultQuality } from '../lib/viewer-quality';
 import type { AssetListItemDTO } from '../types/api';
 import {
@@ -109,6 +110,10 @@ export const ViewerGallery: FC<ViewerGalleryProps> = ({
   const previousImagesRef = useRef(images);
   const resetViewRef = useRef<() => void>(() => undefined);
   const hasInitializedOpenSessionRef = useRef(false);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  // 真正的模态：背景 inert、焦点进查看器并在其中循环、关闭后回到点开的那张缩略图（Esc 由桌面快捷键处理）
+  useModal(rootRef, { open: isOpen && images.length > 0, initialFocusRef: closeButtonRef });
 
   useEffect(() => {
     if (!isFirstRunHintRef.current) return;
@@ -332,6 +337,20 @@ export const ViewerGallery: FC<ViewerGalleryProps> = ({
 
   const handleImageLoad = useCallback(() => setIsImageLoading(false), []);
 
+  const handleToggleFullscreen = useCallback(() => {
+    if (typeof document === 'undefined') return;
+    if (document.fullscreenElement) void document.exitFullscreen?.().catch(() => undefined);
+    else void rootRef.current?.requestFullscreen?.().catch(() => undefined);
+  }, []);
+  const handleFirst = useCallback(() => {
+    setActiveIndex(0);
+    resetViewRef.current();
+  }, []);
+  const handleLast = useCallback(() => {
+    setActiveIndex(Math.max(0, images.length - 1));
+    resetViewRef.current();
+  }, [images.length]);
+
   useViewerPreloader({
     isOpen,
     images,
@@ -351,6 +370,10 @@ export const ViewerGallery: FC<ViewerGalleryProps> = ({
     onClose: handleClose,
     onZoomIn: handleWheelZoomIn,
     onZoomOut: handleWheelZoomOut,
+    onReset: resetView,
+    onToggleFullscreen: handleToggleFullscreen,
+    onFirst: handleFirst,
+    onLast: handleLast,
   });
 
   if (!isOpen || images.length === 0) {
@@ -376,6 +399,10 @@ export const ViewerGallery: FC<ViewerGalleryProps> = ({
   const preloadHint = getPreloadHint(qualityPreset);
   return (
     <div
+      ref={rootRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label={`图片查看器：${currentImage.alt}`}
       className="viewer-gallery mp-theme-dark fixed inset-0 z-[99999] flex items-center justify-center touch-none"
       // 下拉关闭时背景跟着变透明，露出后面的网格
       style={{ backgroundColor: `rgba(5, 6, 8, ${dragOpacity})` }}
@@ -395,15 +422,15 @@ export const ViewerGallery: FC<ViewerGalleryProps> = ({
         <div className="absolute inset-0 bg-black/45" />
       </div>
 
-      <button className="viewer-close" onClick={handleClose} title="关闭" style={{ width: closeBtnSize, height: closeBtnSize }}>
+      <button ref={closeButtonRef} className="viewer-close" onClick={handleClose} title="关闭（Esc）" aria-label="关闭查看器" style={{ width: closeBtnSize, height: closeBtnSize }}>
         <X size={isMobile ? 28 : 24} />
       </button>
 
-      <button className="viewer-nav-btn prev" onClick={goToPrev} title="上一张" style={{ width: navBtnSize, height: navBtnSize }}>
+       <button className="viewer-nav-btn prev" onClick={goToPrev} title="上一张" aria-label="上一张" tabIndex={showControls ? 0 : -1} style={{ width: navBtnSize, height: navBtnSize }}>
         <ChevronLeft size={isMobile ? 44 : 36} />
       </button>
 
-      <button className="viewer-nav-btn next" onClick={goToNext} title="下一张" style={{ width: navBtnSize, height: navBtnSize }}>
+       <button className="viewer-nav-btn next" onClick={goToNext} title="下一张" aria-label="下一张" tabIndex={showControls ? 0 : -1} style={{ width: navBtnSize, height: navBtnSize }}>
         <ChevronRight size={isMobile ? 44 : 36} />
       </button>
 
@@ -438,7 +465,7 @@ export const ViewerGallery: FC<ViewerGalleryProps> = ({
         {...stageHandlers}
       />
 
-      <div className="viewer-counter">
+      <div className="viewer-counter" aria-live="polite">
         {totalItems ? (items.find((item) => item.id === currentImage.id)?.sortIndex ?? activeIndex + 1) : activeIndex + 1} / {totalItems ?? images.length} · {qualityLabel}
       </div>
 
@@ -448,6 +475,8 @@ export const ViewerGallery: FC<ViewerGalleryProps> = ({
             key={option.value}
             className="viewer-quality-option"
             data-active={option.value === qualityPreset}
+            aria-pressed={option.value === qualityPreset}
+            tabIndex={showControls && showQualityPanel ? 0 : -1}
             onClick={() => handleSelectQuality(option.value)}
             title={option.label}
           >
@@ -473,6 +502,7 @@ export const ViewerGallery: FC<ViewerGalleryProps> = ({
         onRotate={handleRotate}
         onReset={resetView}
         helpOpen={showHelp}
+        qualityOpen={showQualityPanel}
         onToggleHelp={() => {
           setShowQualityPanel(false);
           setShowHelp((prev) => !prev);

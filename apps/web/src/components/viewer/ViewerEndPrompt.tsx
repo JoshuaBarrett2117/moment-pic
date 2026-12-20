@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Images } from 'lucide-react';
 import { ThrottledImage } from '../ThrottledImage';
+import { useModal } from '../../hooks/useModal';
 
 export type ViewerNextAlbumStatus = 'ready' | 'loading' | 'none';
 
@@ -33,6 +34,9 @@ export function ViewerEndPrompt({
 }: ViewerEndPromptProps) {
   const hasNext = nextAlbumStatus !== 'none';
   const primaryRef = useRef<HTMLButtonElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  // 查看器之内再套一层模态：焦点锁在弹窗里，关闭后回到查看器（Esc 在下面的捕获阶段处理）
+  useModal(dialogRef, { initialFocusRef: primaryRef });
   const ready = nextAlbumStatus === 'ready';
 
   useEffect(() => {
@@ -60,6 +64,7 @@ export function ViewerEndPrompt({
   return (
     <div className="fixed inset-0 z-[100000] flex items-end justify-center mp-scrim px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] sm:items-center sm:pb-0" onClick={onDismiss}>
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="viewer-end-title"

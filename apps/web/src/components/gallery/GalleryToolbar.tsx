@@ -115,7 +115,7 @@ export function GalleryToolbar({
         <span className="flex-1" />
         {!isCompact && search}
 
-        <div className="flex items-center overflow-hidden rounded-[10px] border border-outline-variant bg-surface-container-lowest">
+        <div className="mp-focus-within flex items-center overflow-hidden rounded-[10px] border border-outline-variant bg-surface-container-lowest">
           <select
             value={currentSortBy}
             onChange={(event) => onSortByChange(event.target.value as SortBy)}

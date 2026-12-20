@@ -6,7 +6,7 @@ import { api } from '../lib/api';
 import type { UserDTO } from '../types/api';
 import { useToast } from './Toast';
 
-const inputClass = 'w-full rounded-xl border border-outline/20 bg-surface-container-lowest px-4 py-3 text-on-surface outline-none focus:border-primary';
+const inputClass = 'w-full rounded-xl border border-outline/20 bg-surface-container-lowest px-4 py-3 text-on-surface mp-input focus:border-primary';
 
 export function SettingsAccountPanel() {
   const { user, setUser } = useCurrentUser();

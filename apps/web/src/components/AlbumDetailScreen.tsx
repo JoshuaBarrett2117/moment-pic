@@ -1,7 +1,9 @@
 import { type FC, useEffect, useState, useCallback, useRef } from 'react';
 import { useCurrentUser } from '../app/current-user';
-import { ArrowLeft, Camera, ImageOff, LayoutGrid, Loader2, Play, RefreshCw, Rows3, Share2, Star } from 'lucide-react';
+import type { AssetListItemDTO } from '../types/api';
+import { ArrowLeft, Camera, LayoutGrid, Loader2, Play, RefreshCw, Rows3, Share2, Star } from 'lucide-react';
 import { ThrottledImage } from './ThrottledImage';
+import { AssetTile } from './AssetTile';
 import { getAssetThumbnailPresentation } from '../lib/asset-thumbnail';
 import { AlbumShareDialog } from './AlbumShareDialog';
 import { AlbumPathTrail } from './AlbumPathTrail';
@@ -10,7 +12,6 @@ import { useAlbumReader } from '../hooks/use-album-reader';
 import { ViewerGallery } from './ViewerGallery';
 import { VirtualGrid } from './VirtualGrid';
 import { useAlbumAssets, rescanAlbum, setAlbumFavorite, useMobile, useNetworkInfo, useSystemConfig, useWideMobile } from '../hooks';
-import type { AssetListItemDTO } from '../types/api';
 
 interface AlbumDetailScreenProps {
   mode?: 'album' | 'share';
@@ -254,7 +255,7 @@ export const AlbumDetailScreen: FC<AlbumDetailScreenProps> = ({ albumId, onBack,
             <div className="mt-11 flex items-end gap-4 md:mt-10 md:gap-6">
               <div className="mp-cover-card h-28 w-[5.6rem] shrink-0 md:h-44 md:w-36">
                 {bannerCover ? (
-                  <img src={bannerCover} alt="" className="h-full w-full object-cover" />
+                  <ThrottledImage src={loadedItems[0].thumbnailUrl} thumbnail={{ fit: 'cover' }} alt="" className="h-full w-full object-cover" />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center bg-surface-container-high text-outline">
                     <Camera className="h-8 w-8" />
@@ -451,40 +452,4 @@ function useDetailLayout(): [DetailLayout, (value: DetailLayout) => void] {
     }
   }, []);
   return [layout, setLayout];
-}
-
-function AssetTile({ asset, onOpen, justifiedRowHeight }: { asset: AssetListItemDTO; onOpen: () => void; justifiedRowHeight?: number }) {
-  const [failed, setFailed] = useState(false);
-  const presentation = getAssetThumbnailPresentation(asset);
-  const ratio = Math.min(3, Math.max(0.33, presentation.aspectRatio));
-  const style = justifiedRowHeight
-    ? { flexGrow: ratio, flexBasis: `${Math.round(justifiedRowHeight * ratio)}px`, aspectRatio: String(ratio) }
-    : undefined;
-
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      style={style}
-      aria-label={`查看 ${asset.name}`}
-      // 网格模式已由 VirtualGrid 控制 DOM 数量，不再用 content-visibility：首帧按占位尺寸（320px）布局、
-      // 下一帧才按真实格子尺寸绘制，会造成整片网格跳动（CLS）。等高拼图不虚拟化，仍保留 mp-cv。
-      className={`mp-cover-card group ${justifiedRowHeight ? 'mp-cv max-h-[60vh]' : 'aspect-square w-full'}`}
-    >
-      {failed ? (
-        <span className="flex h-full w-full flex-col items-center justify-center gap-2 bg-surface-container-high text-outline">
-          <ImageOff className="h-6 w-6" />
-          <span className="text-xs">预览不可用</span>
-        </span>
-      ) : (
-        <ThrottledImage
-          src={presentation.src}
-          alt={asset.name}
-          referrerPolicy="no-referrer"
-          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-          onError={() => setFailed(true)}
-        />
-      )}
-    </button>
-  );
 }

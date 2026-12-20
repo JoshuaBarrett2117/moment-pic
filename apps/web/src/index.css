@@ -330,8 +330,7 @@
     border-radius: var(--mp-radius-card);
   }
 
-  .mp-photo-frame,
-  .polaroid {
+  .mp-photo-frame {
     background-color: var(--mp-surface-1);
     border: 1px solid var(--mp-border);
     border-radius: var(--mp-radius-card);
@@ -340,15 +339,13 @@
     transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
   }
 
-  .mp-photo-frame:hover,
-  .polaroid:hover {
+  .mp-photo-frame:hover {
     border-color: var(--mp-border-strong);
     background-color: var(--mp-surface-2);
     box-shadow: var(--mp-shadow-1);
   }
 
-  .mp-photo-frame img,
-  .polaroid img {
+  .mp-photo-frame img {
     border-radius: calc(var(--mp-radius-card) - 6px);
   }
 

@@ -11,6 +11,7 @@
     "start": "node dist/index.js"
   },
   "dependencies": {
+    "@fastify/compress": "^9.4.2",
     "@fastify/static": "^10.1.6",
     "@fastify/websocket": "^11.3.8",
     "7zip-bin": "^5.2.0",

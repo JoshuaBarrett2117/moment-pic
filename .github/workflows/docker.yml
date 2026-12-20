@@ -36,6 +36,34 @@ jobs:
       # npm test 已包含 test:server、test:web、lint（lint:web + lint:server）、build:server、build:web
       - run: npm test
 
+  # 浏览器回归（e2e/）：只在 PR 上跑，与 quality 并行，失败不阻塞合并和镜像构建（continue-on-error）
+  e2e:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:server && npm run build:web
+      - run: npx playwright-core install --with-deps chromium-headless-shell
+      - run: npm run e2e
+        env:
+          E2E_OUT: ${{ runner.temp }}/e2e-shots
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-shots
+          path: ${{ runner.temp }}/e2e-shots
+          if-no-files-found: ignore
+          retention-days: 7
+
   # PR 只验证 amd64 镜像能构建，不推送、不跑 arm64
   pr-image:
     if: github.event_name == 'pull_request'

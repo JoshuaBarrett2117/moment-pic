@@ -25,6 +25,7 @@ import {
   resolvePreviewPreset,
   resolveThumbnailFormat,
   resolveThumbnailSize,
+  thumbnailQuality,
   type PreviewPreset,
   type ThumbnailFit,
   type ThumbnailFormat
@@ -57,7 +58,7 @@ type PreviewInput = { preset?: PreviewPreset; format?: ThumbnailFormat };
 export const planThumbnail = (asset: AssetRecord, input?: ThumbnailInput) => {
   const { width, height } = resolveThumbnailSize(input);
   const format = resolveThumbnailFormat(input?.format);
-  const quality = format === "webp" ? 80 : 82;
+  const quality = thumbnailQuality(format, width, height);
   const fit = input?.fit ?? "cover";
   const cacheKey = buildCacheKey({
     kind: "thumbnail",

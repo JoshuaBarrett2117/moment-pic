@@ -39,6 +39,19 @@ import {
 /** 最近浏览按登录用户隔离；无会话（理论上已被鉴权钩子拦截）时返回 null。 */
 const sessionUserId = (request: FastifyRequest): string | null => (request.authSession ?? getSession(request))?.user.id ?? null;
 
+type SharedThumbnailOptions = { fit?: "cover" | "inside"; width?: number; height?: number };
+/** 分享页的匿名访客只能请求固定档位（360 / 720 / 1080，正方形框），避免任意尺寸撑爆缩略图缓存。 */
+const SHARED_THUMBNAIL_TIERS = new Set(["360", "720", "1080"]);
+export const parseSharedThumbnailQuery = (query: Record<string, unknown>): SharedThumbnailOptions | null => {
+  const fit = query.fit === undefined ? undefined : parseEnumValue(query.fit, ["cover", "inside"] as const);
+  if (query.fit !== undefined && !fit) return null;
+  const w = query.w === undefined ? undefined : String(query.w);
+  const h = query.h === undefined ? undefined : String(query.h);
+  if (w === undefined && h === undefined) return { fit };
+  if (!w || !SHARED_THUMBNAIL_TIERS.has(w) || h !== w) return null;
+  return { fit, width: Number(w), height: Number(h) };
+};
+
 export const albumRoutes: FastifyPluginAsync = async (app) => {
   const normalizeHeader = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
   const sendShareNotFound = (reply: FastifyReply) =>
@@ -60,7 +73,8 @@ export const albumRoutes: FastifyPluginAsync = async (app) => {
     accessToken: string,
     reply: FastifyReply,
     variant: "thumbnail" | "preview" | "original",
-    preset?: "low" | "balanced" | "high"
+    preset?: "low" | "balanced" | "high",
+    thumbnail?: SharedThumbnailOptions
   ) => {
     if (!canReadSharedAsset(token, assetId, accessToken)) {
       return sendSharedAssetNotFound(reply);
@@ -78,7 +92,7 @@ export const albumRoutes: FastifyPluginAsync = async (app) => {
 
     try {
       if (variant === "thumbnail") {
-        return await sendVariant(request, reply, asset, { kind: "thumbnail", format }, signal, onError);
+        return await sendVariant(request, reply, asset, { kind: "thumbnail", format, ...thumbnail }, signal, onError);
       }
       if (variant === "preview") {
         return await sendVariant(request, reply, asset, { kind: "preview", preset, format }, signal, onError);
@@ -141,7 +155,9 @@ export const albumRoutes: FastifyPluginAsync = async (app) => {
 
   app.get("/api/v1/shares/:token/assets/:assetId/thumbnail", async (request, reply) => {
     const { token, assetId } = request.params as { token: string; assetId: string };
-    return sendSharedAsset(request, token, assetId, getShareAccessToken(request), reply, "thumbnail");
+    const thumbnail = parseSharedThumbnailQuery(request.query as Record<string, unknown>);
+    if (!thumbnail) return reply.status(400).send({ code: 4006, message: "invalid thumbnail size" });
+    return sendSharedAsset(request, token, assetId, getShareAccessToken(request), reply, "thumbnail", undefined, thumbnail);
   });
 
   app.get("/api/v1/shares/:token/assets/:assetId/original", async (request, reply) => {

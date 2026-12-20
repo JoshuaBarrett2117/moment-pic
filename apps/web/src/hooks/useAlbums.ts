@@ -167,11 +167,20 @@ export const createAlbumShare = async (
   }
 };
 
-export const authenticateAlbumShare = async (token: string, password: string): Promise<SharedAlbumAuthDTO | null> => {
+export type ShareAuthResult =
+  | { ok: true; auth: SharedAlbumAuthDTO }
+  | { ok: false; reason: 'password' | 'gone' | 'rate-limited' | 'network' };
+
+/** 输入分享密码：区分密码错误（401）、链接失效 / 过期（404）、尝试过多（429）和网络错误。 */
+export const authenticateAlbumShare = async (token: string, password: string): Promise<ShareAuthResult> => {
   try {
-    return await api.post<SharedAlbumAuthDTO>(`/shares/${token}/auth`, { password });
-  } catch {
-    return null;
+    return { ok: true, auth: await api.post<SharedAlbumAuthDTO>(`/shares/${token}/auth`, { password }) };
+  } catch (error) {
+    const status = (error as { response?: { status?: number } }).response?.status;
+    if (status === 401) return { ok: false, reason: 'password' };
+    if (status === 404) return { ok: false, reason: 'gone' };
+    if (status === 429) return { ok: false, reason: 'rate-limited' };
+    return { ok: false, reason: 'network' };
   }
 };
 

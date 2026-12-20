@@ -23,6 +23,9 @@ export const ViewerGalleryStyles: FC<ViewerGalleryStylesProps> = ({ showControls
     .viewer-btn:hover {
       background: rgba(255, 255, 255, 0.2);
     }
+    .viewer-btn[aria-pressed='true'] {
+      background: rgba(255, 255, 255, 0.22);
+    }
     .viewer-btn:active {
       transform: scale(0.95);
       background: rgba(255, 255, 255, 0.26);
@@ -144,6 +147,42 @@ export const ViewerGalleryStyles: FC<ViewerGalleryStylesProps> = ({ showControls
       opacity: ${showControls && showQualityPanel ? 1 : 0};
       pointer-events: ${showControls && showQualityPanel ? 'auto' : 'none'};
       transition: all 0.2s;
+    }
+    .viewer-quality-note {
+      margin: 2px 4px 0;
+      font-size: 12px;
+      line-height: 1.5;
+      color: rgba(255, 255, 255, 0.6);
+    }
+    .viewer-help-panel {
+      position: fixed;
+      bottom: calc(env(safe-area-inset-bottom) + 112px);
+      left: 50%;
+      transform: translateX(-50%) translateY(6px);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 13rem;
+      max-width: calc(100vw - 2rem);
+      padding: 12px 16px;
+      font-size: 13px;
+      background: rgba(20, 22, 28, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 8px 24px rgba(0, 0, 0, 0.35);
+      -webkit-backdrop-filter: blur(20px) saturate(150%);
+      backdrop-filter: blur(20px) saturate(150%);
+      border-radius: 16px;
+      z-index: 21;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s, transform 0.4s;
+    }
+    .viewer-help-panel[data-open='true'] {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .viewer-help-panel { transition: none; }
     }
     .viewer-quality-option {
       display: flex;

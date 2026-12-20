@@ -16,6 +16,8 @@ import { ViewerGalleryStyles } from './ViewerGalleryStyles';
 import { ViewerEndPrompt, type ViewerNextAlbumStatus } from './viewer/ViewerEndPrompt';
 import { ViewerImageStage } from './viewer/ViewerImageStage';
 import { ViewerToolbar } from './viewer/ViewerToolbar';
+import { ViewerHelpPanel } from './viewer/ViewerHelpPanel';
+import { hasSeenViewerHints, markViewerHintsSeen, VIEWER_HINTS_AUTO_HIDE_MS } from './viewer/viewer-hints';
 import { readViewerQualityPreset, saveViewerQualityPreset } from './viewer/viewer-quality-session';
 import { useViewerDesktopControls } from './viewer/useViewerDesktopControls';
 import { useViewerGestures } from './viewer/useViewerGestures';
@@ -91,12 +93,23 @@ export const ViewerGallery: FC<ViewerGalleryProps> = ({
   const [qualityPreset, setQualityPreset] = useState<ImageQualityPreset>(defaultQualityPreset);
   const [qualitySource, setQualitySource] = useState<QualitySource>('wan');
   const [showQualityPanel, setShowQualityPanel] = useState(false);
+  // 操作提示：每台设备首次打开时自动显示几秒，之后只能通过工具栏「?」查看
+  const [showHelp, setShowHelp] = useState(() => isOpen && !hasSeenViewerHints());
+  const isFirstRunHintRef = useRef(showHelp);
   const [isRequestingMoreItems, setIsRequestingMoreItems] = useState(false);
   const [pendingAdvanceAfterLoad, setPendingAdvanceAfterLoad] = useState(false);
   const [pendingRetreatAfterLoad, setPendingRetreatAfterLoad] = useState(false);
   const previousImagesRef = useRef(images);
   const resetViewRef = useRef<() => void>(() => undefined);
   const hasInitializedOpenSessionRef = useRef(false);
+
+  useEffect(() => {
+    if (!isFirstRunHintRef.current) return;
+    isFirstRunHintRef.current = false;
+    markViewerHintsSeen();
+    const timer = window.setTimeout(() => setShowHelp(false), VIEWER_HINTS_AUTO_HIDE_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   const handleImageLoadingReset = useCallback(() => {
     setIsImageLoading(true);
@@ -387,18 +400,6 @@ export const ViewerGallery: FC<ViewerGalleryProps> = ({
         {totalItems ? (items.find((item) => item.id === currentImage.id)?.sortIndex ?? activeIndex + 1) : activeIndex + 1} / {totalItems ?? images.length} · {qualityLabel}
       </div>
 
-      {preloadHint && showControls && (
-        <div className="pointer-events-none fixed left-1/2 top-[calc(env(safe-area-inset-top)+4.8rem)] z-20 -translate-x-1/2 rounded-full border border-white/10 bg-black/50 px-4 py-2 text-xs text-white/90 backdrop-blur-md">
-          {preloadHint}
-        </div>
-      )}
-
-      {useTouchInteractions && showControls && (
-        <div className="pointer-events-none fixed left-1/2 top-[calc(env(safe-area-inset-top)+7.3rem)] z-20 -translate-x-1/2 rounded-full border border-white/10 bg-black/50 px-4 py-2 text-xs text-white/90 backdrop-blur-md">
-          左右滑动切换，点按图片显示或隐藏工具栏
-        </div>
-      )}
-
       <div className="viewer-quality-panel">
         {QUALITY_OPTIONS.map((option) => (
           <button
@@ -412,23 +413,29 @@ export const ViewerGallery: FC<ViewerGalleryProps> = ({
             <span className="text-xs text-white/70">{option.description}</span>
           </button>
         ))}
+        {/* 预加载说明放在画质面板里，不再压在照片上 */}
+        {preloadHint && <p className="viewer-quality-note">{preloadHint}</p>}
       </div>
+
+      <ViewerHelpPanel open={showHelp} touch={useTouchInteractions} />
 
       <ViewerToolbar
         buttonSize={toolbarBtnSize}
         iconSize={isMobile ? 28 : 22}
-        onToggleQualityPanel={() => setShowQualityPanel((prev) => !prev)}
+        onToggleQualityPanel={() => {
+          setShowHelp(false);
+          setShowQualityPanel((prev) => !prev);
+        }}
         onZoomOut={handleZoomOut}
         onZoomIn={handleZoomIn}
         onRotate={handleRotate}
         onReset={resetView}
+        helpOpen={showHelp}
+        onToggleHelp={() => {
+          setShowQualityPanel(false);
+          setShowHelp((prev) => !prev);
+        }}
       />
-
-      {!useTouchInteractions && showControls && (
-        <div className="pointer-events-none fixed bottom-[calc(env(safe-area-inset-bottom)+7.5rem)] left-1/2 z-20 -translate-x-1/2 rounded-full border border-white/10 bg-black/50 px-4 py-2 text-xs text-white/90 backdrop-blur-md">
-          Esc 关闭 · ←→ 切换 · 滚轮缩放
-        </div>
-      )}
 
       {showEndPrompt && (
         <ViewerEndPrompt

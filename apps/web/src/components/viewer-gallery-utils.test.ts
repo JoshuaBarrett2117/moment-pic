@@ -29,8 +29,8 @@ test('viewer gallery exposes quality labels and preload hints', () => {
   assert.equal(getQualityLabel('high'), '高清');
   assert.equal(getQualityLabel('original'), '原图');
   assert.equal(getPreloadHint('low'), null);
-  assert.equal(getPreloadHint('high'), '当前档位会减少相邻预加载');
-  assert.equal(getPreloadHint('original'), '当前档位只预加载下一张');
+  assert.equal(getPreloadHint('high'), '高清档位会减少相邻图片的预先加载。');
+  assert.equal(getPreloadHint('original'), '原图档位只预先加载下一张，翻页时可能稍等片刻。');
 });
 
 test('resolvePreloadWindow clamps original and high quality preload ranges', () => {

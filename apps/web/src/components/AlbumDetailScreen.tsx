@@ -467,7 +467,9 @@ function AssetTile({ asset, onOpen, justifiedRowHeight }: { asset: AssetListItem
       onClick={onOpen}
       style={style}
       aria-label={`查看 ${asset.name}`}
-      className={`mp-cover-card mp-cv group ${justifiedRowHeight ? 'max-h-[60vh]' : 'aspect-square'}`}
+      // 网格模式已由 VirtualGrid 控制 DOM 数量，不再用 content-visibility：首帧按占位尺寸（320px）布局、
+      // 下一帧才按真实格子尺寸绘制，会造成整片网格跳动（CLS）。等高拼图不虚拟化，仍保留 mp-cv。
+      className={`mp-cover-card group ${justifiedRowHeight ? 'mp-cv max-h-[60vh]' : 'aspect-square w-full'}`}
     >
       {failed ? (
         <span className="flex h-full w-full flex-col items-center justify-center gap-2 bg-surface-container-high text-outline">

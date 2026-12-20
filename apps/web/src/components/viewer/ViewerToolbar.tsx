@@ -1,4 +1,4 @@
-import { Maximize2, RotateCw, SlidersHorizontal, ZoomIn, ZoomOut } from 'lucide-react';
+import { CircleHelp, Maximize2, RotateCw, SlidersHorizontal, ZoomIn, ZoomOut } from 'lucide-react';
 
 type ViewerToolbarProps = {
   buttonSize: number;
@@ -8,6 +8,8 @@ type ViewerToolbarProps = {
   onZoomIn: () => void;
   onRotate: () => void;
   onReset: () => void;
+  helpOpen?: boolean;
+  onToggleHelp?: () => void;
 };
 
 export function ViewerToolbar({
@@ -18,6 +20,8 @@ export function ViewerToolbar({
   onZoomIn,
   onRotate,
   onReset,
+  helpOpen = false,
+  onToggleHelp,
 }: ViewerToolbarProps) {
   return (
     <div className="viewer-toolbar">
@@ -41,6 +45,19 @@ export function ViewerToolbar({
       <button className="viewer-btn" onClick={onReset} title="重置" style={{ width: buttonSize, height: buttonSize }}>
         <Maximize2 size={iconSize} />
       </button>
+      {onToggleHelp && (
+        <button
+          className="viewer-btn"
+          onClick={onToggleHelp}
+          title="操作提示"
+          aria-label="操作提示"
+          aria-pressed={helpOpen}
+          aria-controls="viewer-help-panel"
+          style={{ width: buttonSize, height: buttonSize }}
+        >
+          <CircleHelp size={iconSize} />
+        </button>
+      )}
     </div>
   );
 }

@@ -469,6 +469,7 @@ function AuthenticatedMomentPicApp() {
                 albumId={selectedAlbum || ''}
                 onBack={handleBackToGallery}
                 nextAlbumStatus={nextAlbum.status}
+                nextAlbum={nextAlbum.nextAlbum}
                 onRequestNextAlbum={nextAlbum.nextAlbumId ? () => handleNavigateToAlbum(nextAlbum.nextAlbumId as string) : undefined}
               />
             </Suspense>

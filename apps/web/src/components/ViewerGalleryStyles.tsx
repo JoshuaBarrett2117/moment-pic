@@ -96,6 +96,9 @@ export const ViewerGalleryStyles: FC<ViewerGalleryStylesProps> = ({ showControls
       -webkit-tap-highlight-color: transparent;
       opacity: ${showControls ? 1 : 0};
     }
+    .viewer-nav-btn {
+      pointer-events: ${showControls ? 'auto' : 'none'};
+    }
     .viewer-nav-btn.prev {
       left: 12px;
     }
@@ -215,13 +218,76 @@ export const ViewerGalleryStyles: FC<ViewerGalleryStylesProps> = ({ showControls
       justify-content: center;
       transition: transform 0.3s;
     }
+    .viewer-track {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      will-change: transform;
+    }
+    .viewer-neighbor {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      pointer-events: none;
+    }
     .viewer-image {
       max-width: 100%;
       max-height: 100%;
       width: auto;
       height: auto;
       object-fit: contain;
-      transition: transform 0.15s ease-out;
+      transition: transform 0.15s ease-out, opacity 0.16s ease-out;
+    }
+    .viewer-error {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 24px;
+      text-align: center;
+      z-index: 5;
+    }
+    .viewer-error-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 0 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.08);
+      color: white;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .viewer-error-btn.primary {
+      background: var(--mp-accent, #8ab4ff);
+      border-color: transparent;
+      color: #0b0b0d;
+      font-weight: 600;
+    }
+    .viewer-fallback-notice {
+      position: fixed;
+      left: 50%;
+      top: calc(env(safe-area-inset-top) + 76px);
+      transform: translateX(-50%);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.85);
+      background: rgba(20, 22, 28, 0.6);
+      z-index: 20;
+      pointer-events: none;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .viewer-image { transition: none; }
     }
     .viewer-image-placeholder {
       position: absolute;

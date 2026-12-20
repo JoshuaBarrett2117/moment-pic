@@ -7,7 +7,7 @@ import { GalleryAlbumGrid } from './gallery/GalleryAlbumGrid';
 import { GalleryDirectoryBreadcrumbs } from './gallery/GalleryDirectoryBreadcrumbs';
 import { GalleryHeader } from './gallery/GalleryHeader';
 import { GalleryToolbar } from './gallery/GalleryToolbar';
-import { scaleCardWidth, useCardSize } from './gallery/card-size';
+import { COMPACT_CARD_QUERY, COMPACT_CARD_WIDTH_FACTOR, scaleCardWidth, useCardSize } from './gallery/card-size';
 import {
   getGallerySortOptions,
   hasGalleryActiveFilters,
@@ -20,6 +20,7 @@ import {
 import { useGalleryScrollRestoration } from './gallery/useGalleryScrollRestoration';
 import { hasMorePages } from '../app/infinite-pages';
 import { useMobile, useSystemConfig, useWideMobile } from '../hooks';
+import { useMediaQuery } from '../hooks/useResponsive';
 import type { AlbumListItemDTO, PaginationDTO, SmartAlbumListItemDTO, DirectoryAlbumNodeDTO, DirectoryAlbumBreadcrumbDTO } from '../types/api';
 
 type SortBy = 'name' | 'updatedAt' | 'assetCount' | 'albumCount';
@@ -100,6 +101,7 @@ export const GalleryScreen: React.FC<GalleryScreenProps> = ({
   const resolvedSourceType = currentSourceType ?? DEFAULT_GALLERY_SOURCE_TYPE;
   const isMobile = useMobile();
   const isWideMobile = useWideMobile();
+  const isCompactCards = useMediaQuery(COMPACT_CARD_QUERY);
   const { systemConfig, fetchSystemConfig } = useSystemConfig();
   const { size: cardSize, setSize: setCardSize } = useCardSize();
   const [sharingAlbum, setSharingAlbum] = useState<AlbumListItemDTO | null>(null);
@@ -119,11 +121,18 @@ export const GalleryScreen: React.FC<GalleryScreenProps> = ({
     currentLibraryRootId,
     displayMode: resolvedDisplayMode,
   });
-  const baseMinWidth = isMobile && !isWideMobile
-    ? (systemConfig?.albumListItemMinWidthMobile ?? DEFAULT_ALBUM_LIST_ITEM_MIN_WIDTH_MOBILE)
-    // 系统设置里的最小宽度是为旧的方形卡片定的；封面卡片是 4:5 竖图，按 0.66 折算
-    : Math.round((systemConfig?.albumListItemMinWidthDesktop ?? DEFAULT_ALBUM_LIST_ITEM_MIN_WIDTH_DESKTOP) * 0.66);
-  const albumListItemMinWidth = scaleCardWidth(baseMinWidth, cardSize, isMobile ? 104 : 140);
+  const mobileBaseMinWidth = systemConfig?.albumListItemMinWidthMobile ?? DEFAULT_ALBUM_LIST_ITEM_MIN_WIDTH_MOBILE;
+  // 手机窄屏：紧凑卡片（正方形封面 + 图下标题），默认 160 × 0.62 ≈ 100px，一行 3 张
+  const albumListItemMinWidth = isCompactCards
+    ? scaleCardWidth(Math.round(mobileBaseMinWidth * COMPACT_CARD_WIDTH_FACTOR), cardSize, 64)
+    : scaleCardWidth(
+      isMobile && !isWideMobile
+        ? mobileBaseMinWidth
+        // 系统设置里的最小宽度是为旧的方形卡片定的；封面卡片是 4:5 竖图，按 0.66 折算
+        : Math.round((systemConfig?.albumListItemMinWidthDesktop ?? DEFAULT_ALBUM_LIST_ITEM_MIN_WIDTH_DESKTOP) * 0.66),
+      cardSize,
+      isMobile ? 104 : 140,
+    );
   const sortOptions = getGallerySortOptions(resolvedDisplayMode);
   const headerText = resolveGalleryHeaderText({
     displayMode: resolvedDisplayMode,
@@ -213,8 +222,9 @@ export const GalleryScreen: React.FC<GalleryScreenProps> = ({
               isLoading={isLoading}
               isMobile={isMobile}
               isSmartAlbumsMode={isSmartAlbumsMode}
-              gridGapClass={isMobile ? 'gap-3' : 'gap-4'}
-              gridGap={isMobile ? 12 : 16}
+              gridGapClass={isCompactCards ? 'gap-2.5' : isMobile ? 'gap-3' : 'gap-4'}
+              gridGap={isCompactCards ? 10 : isMobile ? 12 : 16}
+              isCompact={isCompactCards}
               scrollElementRef={mainRef}
               albumListItemMinWidth={albumListItemMinWidth}
               emptyTitle={emptyText.title}

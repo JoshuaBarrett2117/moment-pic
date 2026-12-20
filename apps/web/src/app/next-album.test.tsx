@@ -8,9 +8,12 @@ import {
   MAIN_ALBUM_ORDER,
   buildNextAlbumContext,
   resolveNextAlbumLocally,
+  toDisplay,
   toNextAlbumParams,
   useNextAlbum,
+  type LocalNextAlbum,
   type NextAlbumContext,
+  type NextAlbumState,
 } from './next-album';
 
 Object.defineProperty(globalThis, 'window', {
@@ -41,8 +44,8 @@ const baseInput = (overrides: Partial<Parameters<typeof buildNextAlbumContext>[0
 
 test('resolveNextAlbumLocally：列表中间 → found；完整列表最后一个 → end', () => {
   const list = [album('a'), album('b'), album('c')];
-  assert.deepEqual(resolveNextAlbumLocally(list, 'a', false), { status: 'found', albumId: 'b' });
-  assert.deepEqual(resolveNextAlbumLocally(list, 'b', true), { status: 'found', albumId: 'c' });
+  assert.deepEqual(idOnly(resolveNextAlbumLocally(list, 'a', false)), { status: 'found', albumId: 'b' });
+  assert.deepEqual(idOnly(resolveNextAlbumLocally(list, 'b', true)), { status: 'found', albumId: 'c' });
   assert.deepEqual(resolveNextAlbumLocally(list, 'c', false), { status: 'end' });
 });
 
@@ -110,6 +113,9 @@ test('toNextAlbumParams 只带有值的筛选', () => {
   );
 });
 
+const pick = (state: NextAlbumState) => ({ nextAlbumId: state.nextAlbumId, status: state.status });
+const idOnly = (value: LocalNextAlbum) => (value.status === 'found' ? { status: value.status, albumId: value.albumId } : value);
+
 const contextOf = (albums: AlbumListItemDTO[], hasMore: boolean): NextAlbumContext => ({ albums, hasMore, serverQuery: { sortBy: 'name', sortOrder: 'asc' } });
 
 test('useNextAlbum：本地能判断时不请求服务端', async (t) => {
@@ -118,10 +124,10 @@ test('useNextAlbum：本地能判断时不请求服务端', async (t) => {
   let context = contextOf([album('a'), album('b')], false);
   let albumId = 'a';
   const hook = await renderHook(() => useNextAlbum({ albumId, context, enabled: true }));
-  assert.deepEqual(hook.current, { nextAlbumId: 'b', status: 'ready' });
+  assert.deepEqual(pick(hook.current), { nextAlbumId: 'b', status: 'ready' });
   albumId = 'b';
   await hook.rerender();
-  assert.deepEqual(hook.current, { nextAlbumId: null, status: 'none' }, '完整列表的最后一个才隐藏按钮');
+  assert.deepEqual(pick(hook.current), { nextAlbumId: null, status: 'none' }, '完整列表的最后一个才隐藏按钮');
   context = contextOf([album('a'), album('b')], false);
   await hook.rerender();
   assert.equal(calls.length, 0);
@@ -134,12 +140,12 @@ test('useNextAlbum：已加载页末尾 → 先 loading，再用服务端结果�
   t.mock.method(api, 'get', (url: string, params?: Record<string, unknown>) => { calls.push({ url, params }); return pending.promise; });
   const context = contextOf([album('a'), album('b')], true);
   const hook = await renderHook(() => useNextAlbum({ albumId: 'b', context, enabled: true }));
-  assert.deepEqual(hook.current, { nextAlbumId: null, status: 'loading' });
+  assert.deepEqual(pick(hook.current), { nextAlbumId: null, status: 'loading' });
   assert.equal(calls.length, 1);
   assert.equal(calls[0].url, '/albums/b/next');
   assert.deepEqual(calls[0].params, { sortBy: 'name', sortOrder: 'asc' });
   await act(async () => { pending.resolve({ album: album('c') }); await pending.promise; });
-  assert.deepEqual(hook.current, { nextAlbumId: 'c', status: 'ready' });
+  assert.deepEqual(pick(hook.current), { nextAlbumId: 'c', status: 'ready' });
   await hook.unmount();
 });
 
@@ -148,14 +154,14 @@ test('useNextAlbum：服务端确认没有下一个 → none；请求失败也�
   const context = contextOf([], false);
   const hook = await renderHook(() => useNextAlbum({ albumId: 'x', context, enabled: true }));
   await act(async () => { await Promise.resolve(); });
-  assert.deepEqual(hook.current, { nextAlbumId: null, status: 'none' });
+  assert.deepEqual(pick(hook.current), { nextAlbumId: null, status: 'none' });
   await hook.unmount();
 
   t.mock.restoreAll();
   t.mock.method(api, 'get', () => Promise.reject(new Error('boom')));
   const failing = await renderHook(() => useNextAlbum({ albumId: 'y', context, enabled: true }));
   await act(async () => { await Promise.resolve(); await Promise.resolve(); });
-  assert.deepEqual(failing.current, { nextAlbumId: null, status: 'none' });
+  assert.deepEqual(pick(failing.current), { nextAlbumId: null, status: 'none' });
   await failing.unmount();
 });
 
@@ -180,8 +186,23 @@ test('useNextAlbum：切到别的图集时取消旧请求，旧结果不会串�
   assert.equal(signals.length, 2);
   assert.equal(signals[0].aborted, true, '旧图集的请求被取消');
   await act(async () => { pendings[0].resolve({ album: album('from_p') }); await pendings[0].promise; });
-  assert.deepEqual(hook.current, { nextAlbumId: null, status: 'loading' }, '旧结果不得生效');
+  assert.deepEqual(pick(hook.current), { nextAlbumId: null, status: 'loading' }, '旧结果不得生效');
   await act(async () => { pendings[1].resolve({ album: album('from_q') }); await pendings[1].promise; });
-  assert.deepEqual(hook.current, { nextAlbumId: 'from_q', status: 'ready' });
+  assert.deepEqual(pick(hook.current), { nextAlbumId: 'from_q', status: 'ready' });
   await hook.unmount();
+});
+
+test('useNextAlbum：带出下一个图集的名字 / 封面 / 张数（本地列表与服务端结果都有）', async (t) => {
+  const local = await renderHook(() => useNextAlbum({ albumId: 'a', context: contextOf([album('a'), album('b')], false), enabled: true }));
+  assert.equal(local.current.nextAlbum?.id, 'b');
+  assert.equal(local.current.nextAlbum?.name, album('b').name);
+  assert.equal(local.current.nextAlbum?.assetCount, album('b').assetCount);
+  await local.unmount();
+  t.mock.method(api, 'get', () => Promise.resolve({ album: album('z') }));
+  const remote = await renderHook(() => useNextAlbum({ albumId: 'b', context: contextOf([album('a'), album('b')], true), enabled: true }));
+  await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+  assert.equal(remote.current.nextAlbum?.id, 'z');
+  assert.equal(remote.current.nextAlbum?.coverUrl, null);
+  await remote.unmount();
+  assert.equal(toDisplay({ id: 'x' }), null, '只有 id 时不展示');
 });

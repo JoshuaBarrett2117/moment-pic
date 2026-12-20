@@ -10,6 +10,7 @@ import { AlbumPathTrail } from './AlbumPathTrail';
 import { useToast } from './Toast';
 import { useAlbumReader } from '../hooks/use-album-reader';
 import { ViewerGallery } from './ViewerGallery';
+import type { ViewerNextAlbum } from './viewer/ViewerEndPrompt';
 import { VirtualGrid } from './VirtualGrid';
 import { useAlbumAssets, rescanAlbum, setAlbumFavorite, useMobile, useNetworkInfo, useSystemConfig, useWideMobile } from '../hooks';
 
@@ -20,6 +21,8 @@ interface AlbumDetailScreenProps {
   onRequestNextAlbum?: () => void;
   /** 下一个图集的判定状态：loading 时结束弹窗显示“正在查找”，none 才表示确实是最后一个 */
   nextAlbumStatus?: 'ready' | 'loading' | 'none';
+  /** 下一个图集的名字 / 封面 / 张数（结束弹窗展示） */
+  nextAlbum?: ViewerNextAlbum | null;
   /** 侧栏目录里点了同级图集：直接跳到对应图集 */
 }
 
@@ -30,7 +33,7 @@ const DEFAULT_PRELOAD_AFTER = 3;
 const DEFAULT_ALBUM_DETAIL_ITEM_MIN_WIDTH_MOBILE = 160;
 const DEFAULT_ALBUM_DETAIL_ITEM_MIN_WIDTH_DESKTOP = 300;
 
-export const AlbumDetailScreen: FC<AlbumDetailScreenProps> = ({ albumId, onBack, onRequestNextAlbum, nextAlbumStatus, mode = "album" }) => {
+export const AlbumDetailScreen: FC<AlbumDetailScreenProps> = ({ albumId, onBack, onRequestNextAlbum, nextAlbumStatus, nextAlbum = null, mode = "album" }) => {
   const { isAdmin } = useCurrentUser();
   const isMobile = useMobile();
   const isWideMobile = useWideMobile();
@@ -226,8 +229,12 @@ export const AlbumDetailScreen: FC<AlbumDetailScreenProps> = ({ albumId, onBack,
     const first = loadedItems[0];
     if (first) void reader.open(first.id, first.sortIndex - 1);
   };
-  const thumbSize = isMobile && !isWideMobile ? Math.round(albumDetailItemMinWidth * 0.75) : Math.round(albumDetailItemMinWidth * 0.8);
-  const rowHeight = isMobile && !isWideMobile ? 150 : 210;
+  const isNarrowMobile = isMobile && !isWideMobile;
+  // 手机窄屏：默认 160 × 0.62 ≈ 100px，390 宽一行 3 张（原来 ×0.75 只有 2 张）
+  const thumbSize = isNarrowMobile ? Math.round(albumDetailItemMinWidth * 0.62) : Math.round(albumDetailItemMinWidth * 0.8);
+  // 等高拼图行高：手机 112px（原 150px 在 390 宽下基本一行一张），一行 2–4 张
+  const rowHeight = isNarrowMobile ? 112 : 210;
+  const gridGap = isNarrowMobile ? 6 : isMobile ? 10 : 12;
   const iconButton = 'flex h-10 items-center justify-center gap-2 rounded-[10px] border border-outline-variant mp-glass-panel px-3 text-sm text-on-surface transition-colors hover:border-outline disabled:cursor-not-allowed disabled:opacity-60';
 
   return (
@@ -247,7 +254,7 @@ export const AlbumDetailScreen: FC<AlbumDetailScreenProps> = ({ albumId, onBack,
             <button
               type="button"
               onClick={onBack}
-              className="absolute left-3 top-3 flex items-center gap-1 rounded-full mp-glass-panel px-3 py-1.5 text-sm text-on-surface-variant transition-colors hover:text-on-surface md:left-5 md:top-5"
+              className="mp-hit absolute left-3 top-3 flex items-center gap-1 rounded-full mp-glass-panel px-3 py-1.5 text-sm text-on-surface-variant transition-colors hover:text-on-surface md:left-5 md:top-5"
             >
               <ArrowLeft className="h-4 w-4" />
               返回
@@ -330,7 +337,7 @@ export const AlbumDetailScreen: FC<AlbumDetailScreenProps> = ({ albumId, onBack,
                   role="radio"
                   aria-checked={layout === value}
                   onClick={() => setLayout(value)}
-                  className={`flex h-8 items-center gap-1.5 rounded-[10px] px-3 text-[13px] transition-colors ${layout === value ? 'bg-primary-container text-on-surface' : 'text-on-surface-variant hover:text-on-surface'}`}
+                  className={`mp-hit flex h-8 items-center gap-1.5 rounded-[10px] px-3 text-[13px] transition-colors ${layout === value ? 'bg-primary-container text-on-surface' : 'text-on-surface-variant hover:text-on-surface'}`}
                 >
                   {value === 'grid' ? <LayoutGrid className="h-3.5 w-3.5" /> : <Rows3 className="h-3.5 w-3.5" />}
                   {value === 'grid' ? '网格' : '等高拼图'}
@@ -349,7 +356,7 @@ export const AlbumDetailScreen: FC<AlbumDetailScreenProps> = ({ albumId, onBack,
 
         <div className="mt-4">
           {isLoading && loadedItems.length === 0 ? (
-            <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${thumbSize}px), 1fr))` }}>
+            <div className="grid" style={{ gap: gridGap, gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${thumbSize}px), 1fr))` }}>
               {Array.from({ length: 12 }).map((_, i) => (
                 <div key={i} className="mp-cover-card animate-pulse">
                   <div className="aspect-square bg-surface-container-high" />
@@ -372,12 +379,12 @@ export const AlbumDetailScreen: FC<AlbumDetailScreenProps> = ({ albumId, onBack,
                   getKey={(asset) => asset.id}
                   renderItem={(asset) => <AssetTile asset={asset} onOpen={() => void reader.open(asset.id, asset.sortIndex - 1)} />}
                   minItemWidth={thumbSize}
-                  gap={isMobile ? 10 : 12}
+                  gap={gridGap}
                   estimateRowHeight={(itemWidth) => itemWidth}
                   scrollElementRef={scrollContainerRef}
                 />
               ) : (
-                <div className="flex flex-wrap gap-2 md:gap-2.5 after:block after:grow-[999]">
+                <div className={`flex flex-wrap ${isNarrowMobile ? 'gap-1.5' : 'gap-2 md:gap-2.5'} after:block after:grow-[999]`}>
                   {renderedItems.map((asset) => (
                     <AssetTile key={asset.id} asset={asset} justifiedRowHeight={rowHeight} onOpen={() => void reader.open(asset.id, asset.sortIndex - 1)} />
                   ))}
@@ -404,6 +411,7 @@ export const AlbumDetailScreen: FC<AlbumDetailScreenProps> = ({ albumId, onBack,
           onClose={reader.close}
           onRequestNextAlbum={onRequestNextAlbum}
           nextAlbumStatus={nextAlbumStatus}
+          nextAlbum={nextAlbum}
           onRequestMoreItems={reader.loadNext}
           onRequestPreviousItems={reader.loadPrevious}
           hasPreviousItems={reader.hasPrevious}

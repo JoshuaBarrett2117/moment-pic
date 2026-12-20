@@ -63,11 +63,11 @@ export function GalleryToolbar({
   }, []);
 
   const search = (
-    <label className={`mp-field flex h-9 items-center gap-2 px-3 ${isCompact ? 'w-full' : 'w-56 lg:w-64'}`}>
+    <label className={`mp-field flex items-center gap-2 px-3 ${isCompact ? 'h-11 w-full' : 'h-9 w-56 lg:w-64'}`}>
       <Search className="h-4 w-4 shrink-0 text-outline" />
       <input
         ref={inputRef}
-        className="min-w-0 flex-1 bg-transparent text-sm outline-none"
+        className={`min-w-0 flex-1 self-stretch bg-transparent outline-none ${isCompact ? 'text-base' : 'text-sm'}`}
         placeholder={isSmartAlbumsMode ? '搜索智能相册' : '搜索相册名称'}
         type="search"
         value={currentKeyword}
@@ -75,7 +75,7 @@ export function GalleryToolbar({
         aria-label="搜索"
       />
       {currentKeyword && (
-        <button type="button" onClick={() => onKeywordChange('')} className="text-outline hover:text-on-surface" title="清空搜索" aria-label="清空搜索">
+        <button type="button" onClick={() => onKeywordChange('')} className="mp-hit text-outline hover:text-on-surface" title="清空搜索" aria-label="清空搜索">
           <X className="h-4 w-4" />
         </button>
       )}
@@ -97,7 +97,7 @@ export function GalleryToolbar({
                   role="radio"
                   aria-checked={active}
                   onClick={() => onSourceTypeChange(option.value)}
-                  className={`h-8 rounded-full border px-3 text-[13px] transition-colors ${
+                  className={`mp-hit h-8 rounded-full border text-[13px] transition-colors ${isCompact ? 'px-2.5' : 'px-3'} ${
                     active ? 'border-primary/40 bg-primary-container text-on-surface' : 'border-transparent text-on-surface-variant hover:text-on-surface'
                   }`}
                 >
@@ -119,7 +119,7 @@ export function GalleryToolbar({
           <select
             value={currentSortBy}
             onChange={(event) => onSortByChange(event.target.value as SortBy)}
-            className="h-8 cursor-pointer bg-transparent pl-3 pr-1 text-[13px] outline-none"
+            className={`${isCompact ? 'h-11' : 'h-8'} cursor-pointer bg-transparent pl-3 pr-1 text-[13px] outline-none`}
             aria-label="排序方式"
           >
             {sortOptions.map((option) => (
@@ -129,7 +129,7 @@ export function GalleryToolbar({
           <button
             type="button"
             onClick={() => onSortOrderChange(currentSortOrder === 'asc' ? 'desc' : 'asc')}
-            className="flex h-8 w-8 items-center justify-center border-l border-outline-variant text-on-surface-variant hover:text-on-surface"
+            className={`mp-hit flex ${isCompact ? 'h-11 w-11' : 'h-8 w-8'} items-center justify-center border-l border-outline-variant text-on-surface-variant hover:text-on-surface`}
             title={currentSortOrder === 'asc' ? '正序（点击切换为倒序）' : '倒序（点击切换为正序）'}
             aria-label={currentSortOrder === 'asc' ? '当前正序' : '当前倒序'}
           >
@@ -137,24 +137,38 @@ export function GalleryToolbar({
           </button>
         </div>
 
-        <div role="radiogroup" aria-label="卡片尺寸" className="flex items-center rounded-[10px] border border-outline-variant bg-surface-container-lowest p-0.5">
-          <LayoutGrid className="mx-1.5 h-3.5 w-3.5 text-outline" aria-hidden="true" />
-          {CARD_SIZES.map((size) => (
-            <button
-              key={size}
-              type="button"
-              role="radio"
-              aria-checked={cardSize === size}
-              onClick={() => onCardSizeChange(size)}
-              className={`h-7 w-7 rounded-[8px] text-xs transition-colors ${cardSize === size ? 'bg-primary-container text-on-surface' : 'text-on-surface-variant hover:text-on-surface'}`}
-            >
-              {CARD_SIZE_LABEL[size]}
-            </button>
-          ))}
-        </div>
+        {isCompact ? (
+          // 手机上「大 / 中 / 小」合成一个循环切换按钮，热区 44px
+          <button
+            type="button"
+            onClick={() => onCardSizeChange(CARD_SIZES[(CARD_SIZES.indexOf(cardSize) + 1) % CARD_SIZES.length])}
+            className="mp-hit flex h-11 items-center gap-1.5 rounded-[10px] border border-outline-variant bg-surface-container-lowest px-2.5 text-[13px] text-on-surface-variant hover:text-on-surface"
+            aria-label={`卡片尺寸：${CARD_SIZE_LABEL[cardSize]}（点击切换）`}
+            title="切换卡片尺寸"
+          >
+            <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
+            {CARD_SIZE_LABEL[cardSize]}
+          </button>
+        ) : (
+          <div role="radiogroup" aria-label="卡片尺寸" className="flex items-center rounded-[10px] border border-outline-variant bg-surface-container-lowest p-0.5">
+            <LayoutGrid className="mx-1.5 h-3.5 w-3.5 text-outline" aria-hidden="true" />
+            {CARD_SIZES.map((size) => (
+              <button
+                key={size}
+                type="button"
+                role="radio"
+                aria-checked={cardSize === size}
+                onClick={() => onCardSizeChange(size)}
+                className={`mp-hit h-7 w-7 rounded-[8px] text-xs transition-colors ${cardSize === size ? 'bg-primary-container text-on-surface' : 'text-on-surface-variant hover:text-on-surface'}`}
+              >
+                {CARD_SIZE_LABEL[size]}
+              </button>
+            ))}
+          </div>
+        )}
 
         {hasActiveFilters && (
-          <button type="button" onClick={onReset} className="flex h-8 items-center gap-1 rounded-[10px] px-2 text-[13px] text-outline transition-colors hover:text-on-surface">
+          <button type="button" onClick={onReset} className="mp-hit flex h-8 items-center gap-1 rounded-[10px] px-2 text-[13px] text-outline transition-colors hover:text-on-surface">
             <X className="h-3.5 w-3.5" />
             重置
           </button>

@@ -233,6 +233,42 @@
     color: var(--mp-text);
     border: 1px solid var(--mp-border);
   }
+  /* 小按钮的点击热区扩到 44×44（视觉尺寸不变），满足触屏最小目标 */
+  /* :where 零优先级：元素自身的 absolute / fixed 优先 */
+  :where(.mp-hit) {
+    position: relative;
+  }
+  .mp-hit::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+  /* 长按弹自己的菜单：关掉 iOS 长按预览和文字选择 */
+  .mp-no-callout {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .mp-cover-card-compact:hover {
+    transform: none;
+  }
+  /* 横向滚动条边缘渐隐：提示还能横向滑动（data-fade-start / data-fade-end 由脚本按滚动位置设置） */
+  .mp-scroll-fade {
+    --mp-fade-start: 0px;
+    --mp-fade-end: 0px;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 var(--mp-fade-start), #000 calc(100% - var(--mp-fade-end)), transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0, #000 var(--mp-fade-start), #000 calc(100% - var(--mp-fade-end)), transparent 100%);
+  }
+  .mp-scroll-fade[data-fade-start='true'] {
+    --mp-fade-start: 28px;
+  }
+  .mp-scroll-fade[data-fade-end='true'] {
+    --mp-fade-end: 28px;
+  }
   .mp-photo-btn {
     background-color: color-mix(in srgb, var(--mp-bg-solid-1) 84%, transparent);
     border: 1px solid var(--mp-border-strong);

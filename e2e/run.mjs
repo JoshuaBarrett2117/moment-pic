@@ -1,4 +1,4 @@
-// 一键跑浏览器回归：生成临时图库 → 启动已构建的服务端（apps/server/dist + apps/web/dist）→ 建分享 → 依次跑 smoke / cls / sharpness。
+// 一键跑浏览器回归：生成临时图库 → 启动已构建的服务端（apps/server/dist + apps/web/dist）→ 建分享 → 依次跑 smoke / cls / sharpness / mobile。
 // 用法：npm run build:server && npm run build:web && node e2e/run.mjs
 // 需要 chromium-headless-shell：npx playwright-core install --with-deps chromium-headless-shell（CI）或 npx playwright-core install chromium-headless-shell（本地）
 // 环境变量：E2E_PORT（默认 3399）、E2E_OUT（截图目录）、E2E_KEEP=1（保留临时目录）
@@ -82,7 +82,7 @@ try {
   const big = list.find((item) => item.assetCount === 60);
   const share = await authed(`/albums/${big.id}/share`, { method: "POST", body: JSON.stringify({ password: "e2e-share", expiresAt: new Date(Date.now() + 3 * 86400000 + 3600000).toISOString() }) });
   const env = { ...process.env, BASE: base, E2E_PASS: password, E2E_ALBUM: big.id, E2E_SHARE_TOKEN: share.data.token, E2E_SHARE_PASSWORD: "e2e-share" };
-  for (const [script, ...args] of [["smoke.mjs"], ["cls.mjs", big.id, "--assert"], ["sharpness.mjs", big.id, "--assert"]]) {
+  for (const [script, ...args] of [["smoke.mjs"], ["cls.mjs", big.id, "--assert"], ["sharpness.mjs", big.id, "--assert"], ["mobile.mjs"]]) {
     console.log(`\n=== ${script} ===`);
     const code = await new Promise((resolve) => {
       const child = spawn(process.execPath, [path.join(root, "e2e", script), ...args], { env, stdio: "inherit" });

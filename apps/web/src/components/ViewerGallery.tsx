@@ -13,7 +13,7 @@ import {
   resolveViewerInitialIndex,
 } from './viewer-gallery-utils';
 import { ViewerGalleryStyles } from './ViewerGalleryStyles';
-import { ViewerEndPrompt, type ViewerNextAlbumStatus } from './viewer/ViewerEndPrompt';
+import { ViewerEndPrompt, type ViewerNextAlbum, type ViewerNextAlbumStatus } from './viewer/ViewerEndPrompt';
 import { ViewerImageStage } from './viewer/ViewerImageStage';
 import { ViewerToolbar } from './viewer/ViewerToolbar';
 import { ViewerHelpPanel } from './viewer/ViewerHelpPanel';
@@ -22,6 +22,8 @@ import { readViewerQualityPreset, saveViewerQualityPreset } from './viewer/viewe
 import { useViewerDesktopControls } from './viewer/useViewerDesktopControls';
 import { useViewerGestures } from './viewer/useViewerGestures';
 import { useViewerPreloader } from './viewer/useViewerPreloader';
+import { dismissBackdropOpacity } from './viewer/viewer-swipe';
+import { resolveLoadFailure, type ViewerLoadFailure } from './viewer/viewer-load-failure';
 
 interface ViewerGalleryProps {
   items: AssetListItemDTO[];
@@ -30,6 +32,8 @@ interface ViewerGalleryProps {
   onRequestNextAlbum?: () => void;
   /** 未传时按 onRequestNextAlbum 是否存在推断（分享页等没有下一个图集） */
   nextAlbumStatus?: ViewerNextAlbumStatus;
+  /** 下一个图集的名字 / 封面 / 张数（结束弹窗里展示） */
+  nextAlbum?: ViewerNextAlbum | null;
   onRequestMoreItems?: () => Promise<boolean>;
   onRequestPreviousItems?: () => Promise<boolean>;
   hasPreviousItems?: boolean;
@@ -54,6 +58,7 @@ export const ViewerGallery: FC<ViewerGalleryProps> = ({
   onClose,
   onRequestNextAlbum,
   nextAlbumStatus,
+  nextAlbum = null,
   onRequestMoreItems,
   onRequestPreviousItems,
   hasPreviousItems = false,
@@ -99,6 +104,8 @@ export const ViewerGallery: FC<ViewerGalleryProps> = ({
   const [isRequestingMoreItems, setIsRequestingMoreItems] = useState(false);
   const [pendingAdvanceAfterLoad, setPendingAdvanceAfterLoad] = useState(false);
   const [pendingRetreatAfterLoad, setPendingRetreatAfterLoad] = useState(false);
+  const [loadFailure, setLoadFailure] = useState<ViewerLoadFailure | null>(null);
+  const [retryKey, setRetryKey] = useState(0);
   const previousImagesRef = useRef(images);
   const resetViewRef = useRef<() => void>(() => undefined);
   const hasInitializedOpenSessionRef = useRef(false);
@@ -169,7 +176,7 @@ export const ViewerGallery: FC<ViewerGalleryProps> = ({
   }, [activeIndex, hasMoreItems, images.length, isLoadingMoreItems, isRequestingMoreItems, onRequestMoreItems]);
 
   const {
-    viewState: { scale, rotation, position, isDragging },
+    viewState: { scale, rotation, position, isDragging, drag },
     resetView,
     handleZoomIn,
     handleZoomOut,
@@ -181,13 +188,17 @@ export const ViewerGallery: FC<ViewerGalleryProps> = ({
   } = useViewerGestures({
     showEndPrompt,
     useTouchInteractions,
+    canGoPrevious: activeIndex > 0,
+    canGoNext: activeIndex < images.length - 1,
     onPrevious: goToPrev,
     onNext: goToNext,
+    onClose: () => handleCloseRef.current(),
     onToggleControls: () => setShowControls((prev) => !prev),
     onImageLoadingReset: handleImageLoadingReset,
   });
 
   resetViewRef.current = resetView;
+  const handleCloseRef = useRef<() => void>(() => undefined);
 
   useEffect(() => {
     if (!isOpen) {
@@ -267,6 +278,7 @@ export const ViewerGallery: FC<ViewerGalleryProps> = ({
 
     setIsImageLoading(true);
     setShowQualityPanel(false);
+    setLoadFailure(null);
   }, [activeIndex, isOpen, qualityPreset]);
 
   const handleEnterNextAlbum = useCallback(() => {
@@ -316,6 +328,9 @@ export const ViewerGallery: FC<ViewerGalleryProps> = ({
     setShowEndPrompt(false);
     onClose();
   }, [onClose, resetView]);
+  handleCloseRef.current = handleClose;
+
+  const handleImageLoad = useCallback(() => setIsImageLoading(false), []);
 
   useViewerPreloader({
     isOpen,
@@ -350,12 +365,20 @@ export const ViewerGallery: FC<ViewerGalleryProps> = ({
   const toolbarBtnSize = isMobile ? 56 : 44;
   const closeBtnSize = isMobile ? 56 : 48;
   const navBtnSize = isMobile ? 64 : 56;
-  const currentImageSrc = resolveImageSrc(currentImage, qualityPreset);
+  const failure = loadFailure?.imageId === currentImage.id ? loadFailure : null;
+  // 原图加载失败时自动改用高清预览；仍失败才显示错误态
+  const effectivePreset = failure?.stage === 'fallback' ? 'high' : qualityPreset;
+  const currentImageSrc = resolveImageSrc(currentImage, effectivePreset);
+  const previousImage = images[activeIndex - 1];
+  const nextImage = images[activeIndex + 1];
+  const dragOpacity = dismissBackdropOpacity(drag.y);
   const qualityLabel = `${getQualityLabel(qualityPreset)}${qualitySource === 'lan' ? ' · 内网' : ''}`;
   const preloadHint = getPreloadHint(qualityPreset);
   return (
     <div
-      className="viewer-gallery mp-theme-dark fixed inset-0 z-[99999] flex items-center justify-center bg-[#050608] touch-none"
+      className="viewer-gallery mp-theme-dark fixed inset-0 z-[99999] flex items-center justify-center touch-none"
+      // 下拉关闭时背景跟着变透明，露出后面的网格
+      style={{ backgroundColor: `rgba(5, 6, 8, ${dragOpacity})` }}
       {...rootTouchHandlers}
       onMouseEnter={() => !useTouchInteractions && !showEndPrompt && setShowControls(true)}
       onMouseLeave={() => !useTouchInteractions && !showEndPrompt && setShowControls(false)}
@@ -363,13 +386,14 @@ export const ViewerGallery: FC<ViewerGalleryProps> = ({
       <ViewerGalleryStyles showControls={showControls} showQualityPanel={showQualityPanel} />
 
       {/* 氛围背景：复用网格里已缓存的缩略图，强模糊 + 压暗；不再为每页触发一次 1600px 预览生成 */}
-      <img
-        aria-hidden="true"
-        alt=""
-        src={currentImage.backdropSrc ?? resolveImageSrc(currentImage, 'low')}
-        className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-45 blur-[48px] saturate-150"
-      />
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-black/45" />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ opacity: dragOpacity }}>
+        <img
+          alt=""
+          src={currentImage.backdropSrc ?? resolveImageSrc(currentImage, 'low')}
+          className="absolute inset-0 h-full w-full scale-110 object-cover opacity-45 blur-[48px] saturate-150"
+        />
+        <div className="absolute inset-0 bg-black/45" />
+      </div>
 
       <button className="viewer-close" onClick={handleClose} title="关闭" style={{ width: closeBtnSize, height: closeBtnSize }}>
         <X size={isMobile ? 28 : 24} />
@@ -385,14 +409,32 @@ export const ViewerGallery: FC<ViewerGalleryProps> = ({
 
       <ViewerImageStage
         imageSrc={currentImageSrc}
+        retryKey={retryKey}
         placeholderSrc={currentImage.backdropSrc}
+        previousSrc={previousImage ? resolveImageSrc(previousImage, qualityPreset) : null}
+        nextSrc={nextImage ? resolveImageSrc(nextImage, qualityPreset) : null}
         alt={currentImage.alt}
         position={position}
         scale={scale}
         rotation={rotation}
         isDragging={isDragging}
+        drag={drag}
         isImageLoading={isImageLoading}
-        onImageLoadSettled={() => setIsImageLoading(false)}
+        loadFailed={failure?.stage === 'failed'}
+        fallbackNotice={failure?.stage === 'fallback' ? '原图加载失败，已改用高清预览' : null}
+        onImageLoad={handleImageLoad}
+        onImageError={() => {
+          const next = resolveLoadFailure(failure, currentImage.id, effectivePreset);
+          setLoadFailure(next);
+          // 自动降级时继续显示加载中（预览图在加载）；彻底失败才收起加载态
+          setIsImageLoading(next.stage === 'fallback');
+        }}
+        onRetry={() => {
+          setLoadFailure(null);
+          setIsImageLoading(true);
+          setRetryKey((key) => key + 1);
+        }}
+        onUseBalanced={effectivePreset === 'balanced' || effectivePreset === 'low' ? undefined : () => handleSelectQuality('balanced')}
         {...stageHandlers}
       />
 
@@ -440,6 +482,7 @@ export const ViewerGallery: FC<ViewerGalleryProps> = ({
       {showEndPrompt && (
         <ViewerEndPrompt
           nextAlbumStatus={onRequestNextAlbum ? 'ready' : nextAlbumStatus === 'loading' ? 'loading' : 'none'}
+          nextAlbum={onRequestNextAlbum ? nextAlbum : null}
           onDismiss={handleDismissPrompt}
           onEnterNextAlbum={handleEnterNextAlbum}
         />

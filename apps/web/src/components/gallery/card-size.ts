@@ -17,6 +17,11 @@ const read = (): CardSize => {
 };
 let current: CardSize | null = null;
 
+/** 手机窄屏：相册卡片改用紧凑样式（正方形封面 + 图下标题），默认一行 3 张。 */
+export const COMPACT_CARD_QUERY = '(max-width: 639px)';
+/** 紧凑卡片的最小宽度折算：系统设置的手机最小宽度（默认 160）× 0.62 ≈ 100，390 宽的手机正好 3 列；大 2 列、小 4 列。 */
+export const COMPACT_CARD_WIDTH_FACTOR = 0.62;
+
 export const scaleCardWidth = (base: number, size: CardSize, min = 120): number => Math.max(min, Math.round(base * CARD_SIZE_SCALE[size]));
 
 export const useCardSize = () => {

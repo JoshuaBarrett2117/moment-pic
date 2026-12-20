@@ -19,6 +19,8 @@ type GalleryAlbumGridProps = {
   gridGapClass: string;
   /** 卡片间距（像素），与 gridGapClass 保持一致，供虚拟化计算行位置 */
   gridGap: number;
+  /** 手机窄屏紧凑卡片：正方形封面 + 图下两行文字 */
+  isCompact?: boolean;
   /** 滚动容器（主区域） */
   scrollElementRef: RefObject<HTMLElement | null>;
   albumListItemMinWidth: number;
@@ -39,6 +41,7 @@ export function GalleryAlbumGrid({
   isSmartAlbumsMode,
   gridGapClass,
   gridGap,
+  isCompact = false,
   scrollElementRef,
   albumListItemMinWidth,
   emptyTitle,
@@ -94,7 +97,7 @@ export function GalleryAlbumGrid({
       )}
       {isLoading && albums.length === 0 ? (
         <m.div variants={galleryGridContainerVariants} initial="hidden" animate="show" className={`grid w-full ${gridGapClass}`} style={{ gridTemplateColumns }}>
-          <GalleryLoadingAlbumCards isMobile={isMobile} />
+          <GalleryLoadingAlbumCards isMobile={isMobile} isCompact={isCompact} />
         </m.div>
       ) : albums.length === 0 ? (
         <div className={`grid w-full ${gridGapClass}`} style={{ gridTemplateColumns }}>
@@ -108,8 +111,8 @@ export function GalleryAlbumGrid({
           renderItem={renderCard}
           minItemWidth={albumListItemMinWidth}
           gap={gridGap}
-          // 封面 4:5；有扫描错误提示的卡片会更高，渲染后按实测修正
-          estimateRowHeight={(itemWidth) => Math.round(itemWidth * 1.25)}
+          // 封面 4:5（紧凑卡片 1:1 + 图下约 40px 文字）；有扫描错误提示的卡片会更高，渲染后按实测修正
+          estimateRowHeight={(itemWidth) => (isCompact ? Math.round(itemWidth + 40) : Math.round(itemWidth * 1.25))}
           scrollElementRef={scrollElementRef}
           className="w-full"
         />

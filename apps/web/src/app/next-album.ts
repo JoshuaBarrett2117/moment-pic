@@ -21,19 +21,24 @@ export type NextAlbumQuery = {
  * - hasMore：列表后面还有服务端没加载的页（无限滚动只加载了一部分）；
  * - serverQuery：本地判断不了时向服务端询问的顺序。
  */
+/** 列表里的图集（下一个图集弹窗要用名字 / 封面 / 张数） */
+export type NextAlbumCandidate = { id: string; name?: string; coverUrl?: string | null; assetCount?: number };
+
 export type NextAlbumContext = {
-  albums: readonly { id: string }[];
+  albums: readonly NextAlbumCandidate[];
   hasMore: boolean;
   serverQuery: NextAlbumQuery;
 };
 
 export type LocalNextAlbum =
-  | { status: 'found'; albumId: string }
+  | { status: 'found'; albumId: string; album?: NextAlbumCandidate }
   | { status: 'end' }
   | { status: 'unknown' };
 
 export type NextAlbumState = {
   nextAlbumId: string | null;
+  /** 下一个图集的展示信息（名字 / 封面 / 张数）；只有 id 时为 null */
+  nextAlbum: { id: string; name: string; coverUrl: string | null; assetCount: number | null } | null;
   /** ready：有下一个；loading：还在向服务端确认；none：确实是最后一个 */
   status: 'ready' | 'loading' | 'none';
 };
@@ -48,7 +53,7 @@ export const MAIN_ALBUM_ORDER: NextAlbumQuery = { sortBy: 'updatedAt', sortOrder
  * - 是已加载部分的最后一个但后面还有页、或当前图集根本不在列表里（上下文丢失）→ unknown，需要问服务端。
  */
 export const resolveNextAlbumLocally = (
-  albums: readonly { id: string }[] | null | undefined,
+  albums: readonly NextAlbumCandidate[] | null | undefined,
   currentAlbumId: string,
   hasMore: boolean,
 ): LocalNextAlbum => {
@@ -56,7 +61,7 @@ export const resolveNextAlbumLocally = (
   const index = list.findIndex((album) => album.id === currentAlbumId);
   if (index < 0) return { status: 'unknown' };
   const next = list[index + 1];
-  if (next) return { status: 'found', albumId: next.id };
+  if (next) return { status: 'found', albumId: next.id, album: next };
   return hasMore ? { status: 'unknown' } : { status: 'end' };
 };
 
@@ -111,6 +116,10 @@ export const buildNextAlbumContext = (input: {
   };
 };
 
+/** 列表项 → 弹窗展示信息；没有名字（只有 id）时不展示 */
+export const toDisplay = (album: NextAlbumCandidate | null | undefined): NextAlbumState['nextAlbum'] =>
+  album?.name ? { id: album.id, name: album.name, coverUrl: album.coverUrl ?? null, assetCount: album.assetCount ?? null } : null;
+
 export const toNextAlbumParams = (query: NextAlbumQuery): Record<string, string> => {
   const params: Record<string, string> = { sortBy: query.sortBy, sortOrder: query.sortOrder };
   if (query.keyword) params.keyword = query.keyword;
@@ -136,7 +145,7 @@ export const useNextAlbum = ({ albumId, context, enabled }: {
   );
   const serverQueryKey = JSON.stringify(context.serverQuery);
   const remoteKey = enabled && albumId && local.status === 'unknown' ? `${albumId}|${serverQueryKey}` : null;
-  const [remote, setRemote] = useState<{ key: string; nextAlbumId: string | null } | null>(null);
+  const [remote, setRemote] = useState<{ key: string; nextAlbumId: string | null; album: NextAlbumCandidate | null } | null>(null);
 
   useEffect(() => {
     if (!remoteKey || !albumId) return;
@@ -147,20 +156,22 @@ export const useNextAlbum = ({ albumId, context, enabled }: {
       toNextAlbumParams(query),
       { signal: controller.signal },
     ).then((result) => {
-      if (!controller.signal.aborted) setRemote({ key: remoteKey, nextAlbumId: result?.album?.id ?? null });
+      if (!controller.signal.aborted) setRemote({ key: remoteKey, nextAlbumId: result?.album?.id ?? null, album: result?.album ?? null });
     }, (error: unknown) => {
       if (controller.signal.aborted || isRequestCancellation(error)) return;
       // 查询失败：不冒充“有下一个”，按没有处理
-      setRemote({ key: remoteKey, nextAlbumId: null });
+      setRemote({ key: remoteKey, nextAlbumId: null, album: null });
     });
     return () => controller.abort();
   }, [albumId, remoteKey, serverQueryKey]);
 
-  if (!enabled || !albumId) return { nextAlbumId: null, status: 'none' };
-  if (local.status === 'found') return { nextAlbumId: local.albumId, status: 'ready' };
-  if (local.status === 'end') return { nextAlbumId: null, status: 'none' };
+  if (!enabled || !albumId) return { nextAlbumId: null, nextAlbum: null, status: 'none' };
+  if (local.status === 'found') return { nextAlbumId: local.albumId, nextAlbum: toDisplay(local.album), status: 'ready' };
+  if (local.status === 'end') return { nextAlbumId: null, nextAlbum: null, status: 'none' };
   if (remote && remote.key === remoteKey) {
-    return remote.nextAlbumId ? { nextAlbumId: remote.nextAlbumId, status: 'ready' } : { nextAlbumId: null, status: 'none' };
+    return remote.nextAlbumId
+      ? { nextAlbumId: remote.nextAlbumId, nextAlbum: toDisplay(remote.album), status: 'ready' }
+      : { nextAlbumId: null, nextAlbum: null, status: 'none' };
   }
-  return { nextAlbumId: null, status: 'loading' };
+  return { nextAlbumId: null, nextAlbum: null, status: 'loading' };
 };

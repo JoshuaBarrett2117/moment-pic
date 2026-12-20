@@ -7,6 +7,8 @@ import { useAppNavigation } from '../app/app-navigation';
 import type { AlbumListItemDTO, AlbumsListDTO, SmartAlbumListItemDTO, SmartAlbumsListDTO } from '../types/api';
 import { ContinueReading } from './ContinueReading';
 import { AlbumCard } from './gallery/AlbumCard';
+import { COMPACT_CARD_QUERY } from './gallery/card-size';
+import { useMediaQuery } from '../hooks/useResponsive';
 import { SmartAlbumCard } from './gallery/SmartAlbumCard';
 import { galleryGridContainerVariants, useGalleryEntrance } from './gallery/gallery-card-motion';
 
@@ -59,6 +61,7 @@ export const useHomeData = (refreshKey: number) => {
 const Row = ({ title, actionLabel, onAction, children }: { title: string; actionLabel: string; onAction: () => void; children: React.ReactNode }) => {
   // 返回首页时不重放卡片入场动画
   const initial = useGalleryEntrance(`home:${title}`);
+  const compact = useMediaQuery(COMPACT_CARD_QUERY);
   return (
   <section className="mb-9" aria-label={title}>
     <div className="mb-3.5 flex items-baseline justify-between">
@@ -72,8 +75,9 @@ const Row = ({ title, actionLabel, onAction, children }: { title: string; action
       variants={galleryGridContainerVariants}
       initial={initial}
       animate="show"
-      className="grid gap-4"
-      style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 168px), 1fr))' }}
+      className={`grid ${compact ? 'gap-2.5' : 'gap-4'}`}
+      // 手机窄屏：紧凑卡片一行 3 张
+      style={{ gridTemplateColumns: compact ? 'repeat(3, minmax(0, 1fr))' : 'repeat(auto-fill, minmax(min(100%, 168px), 1fr))' }}
     >
       {children}
     </m.div>
@@ -95,7 +99,9 @@ export function HomeView({ isMobile, onOpenAlbum, onOpenSmartAlbum, onAlbumFavor
   const { user } = useCurrentUser();
   const [refreshKey, setRefreshKey] = useState(0);
   const data = useHomeData(refreshKey);
-  const rowLimit = isMobile ? 4 : ROW_SIZE;
+  const compact = useMediaQuery(COMPACT_CARD_QUERY);
+  // 手机窄屏一行 3 张紧凑卡片：每组显示 6 个（两行）
+  const rowLimit = compact ? 6 : isMobile ? 4 : ROW_SIZE;
   const toggleFavorite = useCallback(async (album: AlbumListItemDTO) => {
     await onAlbumFavoriteToggle?.(album);
     setRefreshKey((value) => value + 1);

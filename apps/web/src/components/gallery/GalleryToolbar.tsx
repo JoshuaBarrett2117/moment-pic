@@ -79,6 +79,9 @@ export function GalleryToolbar({
           <X className="h-4 w-4" />
         </button>
       )}
+      {!currentKeyword && !isCompact && (
+        <kbd className="rounded border border-outline-variant px-1.5 text-[10px] font-sans text-outline" title="按 / 快速聚焦搜索">/</kbd>
+      )}
     </label>
   );
 

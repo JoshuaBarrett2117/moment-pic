@@ -109,4 +109,18 @@ export const resolveGalleryEmptyText = (input: {
             ? '在图集封面或详情页点击五角星，就会出现在这里。'
         : '到“设置 → 图库”添加媒体目录，导入你的第一个图库吧。'
   ),
+  icon: resolveGalleryEmptyIcon(input),
 });
+
+export type GalleryEmptyIcon = 'search' | 'favorites' | 'recent' | 'library' | 'smart' | 'images';
+
+/** 空状态图标按场景区分：搜索 / 筛选无结果用放大镜，收藏用星标，图库为空用「添加文件夹」。 */
+export const resolveGalleryEmptyIcon = (input: { isRecentActive?: boolean; displayMode: GalleryDisplayMode; hasActiveFilters: boolean; emptyTitle?: string }): GalleryEmptyIcon => {
+  if (input.emptyTitle) return 'images';
+  if (input.isRecentActive) return 'recent';
+  if (input.hasActiveFilters) return 'search';
+  if (input.displayMode === 'favorites') return 'favorites';
+  if (input.displayMode === 'smartAlbums') return 'smart';
+  if (input.displayMode === 'directoryAlbums') return 'images';
+  return 'library';
+};

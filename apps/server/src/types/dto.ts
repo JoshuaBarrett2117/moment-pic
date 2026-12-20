@@ -129,6 +129,8 @@ export type SmartAlbumListItemDTO = {
   id: string;
   name: string;
   coverUrl: string | null;
+  /** 前 4 个成员图集的封面（拼贴用），不足 4 个时前端退回单张 coverUrl */
+  coverUrls?: string[];
   albumCount: number;
   assetCount: number;
   status: SmartAlbumStatusDTO;

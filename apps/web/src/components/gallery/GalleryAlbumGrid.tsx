@@ -4,6 +4,7 @@ import type { AlbumListItemDTO, DirectoryAlbumNodeDTO } from '../../types/api';
 import { AlbumCard } from './AlbumCard';
 import { DirectoryFolderRow, DirectoryNodeCard } from './DirectoryNodeCard';
 import { GalleryEmptyState } from './GalleryEmptyState';
+import type { GalleryEmptyIcon } from './gallery-screen-state';
 import { GalleryLoadingAlbumCards } from './GalleryLoadingAlbumCards';
 import { SmartAlbumCard } from './SmartAlbumCard';
 import { VirtualGrid } from '../VirtualGrid';
@@ -25,6 +26,7 @@ type GalleryAlbumGridProps = {
   scrollElementRef: RefObject<HTMLElement | null>;
   albumListItemMinWidth: number;
   emptyTitle: string;
+  emptyIcon?: GalleryEmptyIcon;
   emptyDescription: string;
   onNavigateToAlbum: (albumId: string) => void;
   onDirectoryNodeClick?: (node: DirectoryAlbumNodeDTO) => void;
@@ -46,6 +48,7 @@ export function GalleryAlbumGrid({
   albumListItemMinWidth,
   emptyTitle,
   emptyDescription,
+  emptyIcon,
   onNavigateToAlbum,
   onDirectoryNodeClick,
   onAlbumFavoriteToggle,
@@ -101,7 +104,7 @@ export function GalleryAlbumGrid({
         </m.div>
       ) : albums.length === 0 ? (
         <div className={`grid w-full ${gridGapClass}`} style={{ gridTemplateColumns }}>
-          <GalleryEmptyState title={emptyTitle} description={emptyDescription} />
+          <GalleryEmptyState title={emptyTitle} description={emptyDescription} icon={emptyIcon} />
         </div>
       ) : (
         // 按行虚拟化：只保留视口前后约 3 屏的卡片（相册可达数千个）；卡片不再做逐个入场动画

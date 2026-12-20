@@ -1,6 +1,6 @@
 import { AnimatePresence, m } from 'motion/react';
 import {
-  Clock, FolderTree, HardDrive, Home, Images, Layers3, Loader2, LogOut, RefreshCw, Search, Settings, Share2, Star, UserRound, X,
+  Clock, FolderTree, HardDrive, Home, Images, Layers3, Loader2, LogOut, RefreshCw, Settings, Share2, Star, UserRound, X,
 } from 'lucide-react';
 import { type FC, type ReactNode, useRef, useState } from 'react';
 import { useModal } from '../hooks/useModal';
@@ -8,7 +8,6 @@ import { useAppNavigation, type NavKey } from '../app/app-navigation';
 import { useCurrentUser } from '../app/current-user';
 import { useMobile } from '../hooks';
 import { useMediaQuery } from '../hooks/useResponsive';
-import { requestGallerySearch } from '../app/gallery-search';
 
 type NavItemProps = {
   icon: ReactNode;
@@ -295,17 +294,7 @@ export const Sidebar: FC = () => {
       className={`mp-glass-panel fixed bottom-3.5 left-3.5 top-3.5 z-40 flex flex-col rounded-[18px] ${rail ? 'w-[72px] px-2.5 py-5' : 'w-[248px] px-3.5 py-5'}`}
     >
       <Brand rail={rail} />
-      {!rail && (
-        <button
-          type="button"
-          onClick={requestGallerySearch}
-          className="mx-0.5 mb-3 flex h-9 items-center gap-2 rounded-[10px] border border-outline-variant bg-surface-container-lowest px-3 text-[13px] text-outline transition-colors hover:text-on-surface"
-        >
-          <Search className="h-3.5 w-3.5" />
-          搜索相册
-          <kbd className="ml-auto rounded border border-outline-variant px-1.5 text-[10px] font-sans">/</kbd>
-        </button>
-      )}
+      {/* 搜索只保留列表工具栏里的一个（快捷键 / 在任意页面跳到全部相册并聚焦它），侧栏不再放重复的搜索框 */}
       <div className="custom-scrollbar flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto">
         <SidebarNav rail={rail} />
       </div>

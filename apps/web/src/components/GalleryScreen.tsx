@@ -161,7 +161,9 @@ export const GalleryScreen: React.FC<GalleryScreenProps> = ({
     onNavigateToAlbum(albumId);
   };
 
-  const showToolbar = !isHome && !isDirectoryAlbumsMode && !isRecentActive && !onBack;
+  // 收藏为空（且没有筛选）时，搜索 / 排序 / 尺寸都没有意义，整条工具栏隐藏
+  const favoritesEmpty = resolvedDisplayMode === 'favorites' && !hasActiveFilters && !isLoading && albums.length === 0 && Boolean(pagination);
+  const showToolbar = !isHome && !isDirectoryAlbumsMode && !isRecentActive && !onBack && !favoritesEmpty;
   const loadedAll = !isHome && Boolean(pagination) && !hasMorePages(pagination) && albums.length > 12;
 
   return (
@@ -229,6 +231,7 @@ export const GalleryScreen: React.FC<GalleryScreenProps> = ({
               albumListItemMinWidth={albumListItemMinWidth}
               emptyTitle={emptyText.title}
               emptyDescription={emptyText.description}
+              emptyIcon={emptyText.icon}
               onNavigateToAlbum={handleNavigateToAlbum}
               onDirectoryNodeClick={onDirectoryNodeClick}
               onAlbumFavoriteToggle={onAlbumFavoriteToggle}

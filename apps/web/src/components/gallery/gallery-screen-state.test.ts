@@ -77,6 +77,7 @@ test('最近浏览不受残留关键词与筛选影响，且空态使用浏览�
   }), {
     title: '还没有浏览记录',
     description: '打开一个图集后，就会出现在这里。',
+    icon: 'recent',
   });
 
   // 普通列表空态保持原有搜索语义
@@ -86,6 +87,7 @@ test('最近浏览不受残留关键词与筛选影响，且空态使用浏览�
   }), {
     title: '没有找到匹配的相册',
     description: '试试清空筛选条件，或者换一个关键词。',
+    icon: 'search',
   });
 });
 
@@ -104,5 +106,15 @@ test('gallery copy helpers respect overrides and mode defaults', () => {
   }), {
     title: '自定义空态',
     description: '试试清空筛选条件，或者换一个关键词。',
+    icon: 'images',
   });
+});
+
+test('空状态图标按场景区分：筛选无结果放大镜、收藏星标、图库为空添加文件夹', async () => {
+  const { resolveGalleryEmptyIcon } = await import('./gallery-screen-state');
+  assert.equal(resolveGalleryEmptyIcon({ displayMode: 'favorites', hasActiveFilters: false }), 'favorites');
+  assert.equal(resolveGalleryEmptyIcon({ displayMode: 'favorites', hasActiveFilters: true }), 'search');
+  assert.equal(resolveGalleryEmptyIcon({ displayMode: 'albums', hasActiveFilters: false }), 'library');
+  assert.equal(resolveGalleryEmptyIcon({ displayMode: 'albums', hasActiveFilters: false, isRecentActive: true }), 'recent');
+  assert.equal(resolveGalleryEmptyIcon({ displayMode: 'smartAlbums', hasActiveFilters: false }), 'smart');
 });

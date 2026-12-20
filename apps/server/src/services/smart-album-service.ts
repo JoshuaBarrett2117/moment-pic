@@ -1,3 +1,4 @@
+import { stmt } from "../db/sqlite.js";
 import { coverThumbnailUrl } from "../lib/cover-url.js";
 import { validateAiEndpoint } from "../lib/ai-endpoint.js";
 import path from "node:path";
@@ -329,6 +330,19 @@ export const rebuildSmartAlbums = async (
   };
 };
 
+/** 智能相册拼贴封面：按成员排序（置信度、加入时间）取前 4 个有封面的图集，正方形裁切。 */
+const memberCoverUrls = (smartAlbumId: string): string[] =>
+  (stmt(`
+    SELECT albums.cover_asset_id AS cover_asset_id
+    FROM smart_album_members
+    JOIN albums ON albums.id = smart_album_members.album_id
+    WHERE smart_album_members.smart_album_id = ? AND smart_album_members.is_excluded = 0 AND albums.cover_asset_id IS NOT NULL
+    ORDER BY smart_album_members.confidence DESC, smart_album_members.created_at ASC
+    LIMIT 4
+  `).all(smartAlbumId) as { cover_asset_id: string }[])
+    .map((row) => coverThumbnailUrl(String(row.cover_asset_id), "fit=cover"))
+    .filter((url): url is string => Boolean(url));
+
 export const listSmartAlbums = async (
   page: number,
   pageSize: number,
@@ -345,6 +359,7 @@ export const listSmartAlbums = async (
       id: item.id,
       name: item.name,
       coverUrl: coverThumbnailUrl(item.coverAssetId),
+      coverUrls: memberCoverUrls(item.id),
       albumCount: item.albumCount,
       assetCount: item.assetCount,
       status: item.status,

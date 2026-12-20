@@ -2,6 +2,14 @@
 
 ## 未发布
 
+### 工程（2026-12-20，批次 5）
+- Node 24 LTS：Dockerfile 四个阶段改为 `node:24-bookworm-slim`（固定 bookworm，与 APT 镜像源、`libvips42` 包名一致），CI 的 quality / e2e 改为 Node 24，根 `package.json` 加 `engines.node >=24`。Dependabot 的 docker 项忽略 Node 奇数大版本（25、27…），npm 项暂缓 TypeScript 大版本。
+- 依赖大版本：合入 `lucide-react` 1.x（项目用到的图标没有改名，typecheck 通过）、`@vitejs/plugin-react` 6（配合已在用的 vite 8）。`better-sqlite3` 13 暂缓：13 改为 N-API + 包内预编译，但 npm 10 安装时仍会触发 `node-gyp rebuild`（本地无编译环境时失败），等确认镜像构建路径后再升；TypeScript 7 暂缓。
+- PWA：新增 `manifest.webmanifest`（standalone、`start_url: /`、192 / 512 / maskable 图标）、`apple-touch-icon` 和 iOS 全屏相关 meta，可以「添加到主屏幕」以独立窗口打开。不加 Service Worker：不缓存 API 和图片，不和登录 Cookie、部署后 chunk 刷新逻辑冲突。
+- 前端错误上报：`window.onerror`、未处理的 Promise 拒绝、`AppErrorBoundary` 捕获的渲染错误发到 `POST /api/v1/client-errors`，服务端以 `warn` 级别写日志（`msg: "client error"`）。免登录（登录页、分享页的错误也能报），每 IP 每分钟 10 条、全局每分钟 120 条，请求体上限 8 KB，消息 / 堆栈截断、去控制字符，页面只留路径，分享 token 脱敏为 `/share/:token`。前端每次页面加载最多报 5 条、同一条只报一次，忽略跨域 `Script error.`、`ResizeObserver loop` 和浏览器扩展脚本。
+- 版本号：`package.json` 统一为 0.2.0；镜像构建时传入 `APP_REVISION`（git sha）。`/api/v1/health` 未登录只返回 `status` / `db`，登录后才返回版本、修订、uptime、扫描状态。
+- 相册封面 URL 带内容版本 `v`（与图集图片同一算法：源文件 mtime + 大小 + 压缩包条目），封面缩略图可以 `immutable` 长缓存；智能相册、目录、分享管理里的封面同样处理。
+
 ### 可访问性（2026-12-20，批次 4）
 - 统一模态（`hooks/useModal.ts`）：查看器、结束弹窗、分享弹窗、手机「我的」底部弹层都是 `role="dialog"` + `aria-modal`，打开时背景设 `inert`（屏幕阅读器和 Tab 都进不去）、焦点进入弹层并在其中循环、Esc 关闭、关闭后焦点回到触发它的元素；嵌套弹层（查看器里的结束弹窗）各管各的。之前打开查看器后连按 Tab，焦点全部落在背后看不见的网格上。
 - 查看器快捷键补全：`+` / `=` 放大、`-` 缩小、`0` 还原、`F` 全屏、`Home` / `End` 第一张 / 最后一张（带 Ctrl / ⌘ / Alt 的组合留给浏览器）；工具栏按钮的 `title` 补成 `aria-label`，「?」提示面板同步列出。

@@ -18,6 +18,7 @@ import { applySecurityHeaders } from "./lib/security-headers.js";
 import { albumProgressRoutes } from "./routes/album-progress.js";
 import { albumRoutes } from "./routes/albums.js";
 import { authRoutes } from "./routes/auth.js";
+import { CLIENT_ERROR_PATH, clientErrorRoutes } from "./routes/client-errors.js";
 import { assetRoutes } from "./routes/assets.js";
 import { healthRoutes } from "./routes/health.js";
 import { libraryRootRoutes } from "./routes/library-roots.js";
@@ -101,7 +102,7 @@ export const buildApp = () => {
     }
 
     if (pathname.startsWith("/api/")) {
-      if (pathname === "/api/v1/auth/login" || pathname === "/api/v1/auth/logout" || pathname === "/api/v1/health" || pathname.startsWith("/api/v1/shares/")) {
+      if (pathname === "/api/v1/auth/login" || pathname === "/api/v1/auth/logout" || pathname === "/api/v1/health" || pathname === CLIENT_ERROR_PATH || pathname.startsWith("/api/v1/shares/")) {
         return;
       }
       const session = getSession(request);
@@ -154,6 +155,7 @@ export const buildApp = () => {
   app.register(libraryRootRoutes);
   app.register(systemConfigRoutes);
   app.register(networkRoutes);
+  app.register(clientErrorRoutes);
   app.register(userBackgroundRoutes);
   app.register(fastifyStatic, {
     root: PUBLIC_DIR,

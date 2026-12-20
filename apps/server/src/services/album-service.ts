@@ -18,6 +18,7 @@ import type {
 } from "../types/dto.js";
 import type { AlbumRecord, AssetRecord, LibraryRootRecord } from "../types/store.js";
 import { assetVersion, withVersion } from "../lib/media-cache.js";
+import { coverThumbnailUrl } from "../lib/cover-url.js";
 import {
   type AlbumListFilters,
   findNextAlbumDb,
@@ -114,7 +115,7 @@ export const toAlbumListItem = (row: AlbumRecord): AlbumListItemDTO => ({
   name: row.name,
   sourceType: row.sourceType,
   assetCount: row.assetCount,
-  coverUrl: row.coverAssetId ? `/api/v1/assets/${row.coverAssetId}/thumbnail?fit=cover` : null,
+  coverUrl: coverThumbnailUrl(row.coverAssetId, "fit=cover"),
   isFavorite: Boolean(row.isFavorite),
   scanStatus: row.scanStatus,
   errorMessage: row.scanStatus === "error" ? "部分扫描失败，已跳过清理，请检查媒体目录后重试" : null,
@@ -366,7 +367,7 @@ export const listManagedAlbumShares = async (origin: string): Promise<ManagedAlb
       id: share.id,
       albumId: share.albumId,
       albumName: share.albumName,
-      albumCoverUrl: share.albumCoverAssetId ? `/api/v1/assets/${share.albumCoverAssetId}/thumbnail` : null,
+      albumCoverUrl: coverThumbnailUrl(share.albumCoverAssetId),
       albumAssetCount: share.albumAssetCount,
       token: share.token,
 

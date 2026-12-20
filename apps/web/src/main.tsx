@@ -5,6 +5,7 @@ import App from './App.tsx';
 import { AppErrorBoundary } from './components/AppErrorBoundary.tsx';
 import { ToastProvider } from './components/Toast.tsx';
 import { installChunkReloadHandler } from './lib/chunk-reload';
+import { installErrorReporter } from './lib/error-reporter';
 import './index.css';
 import { applyTheme, getActiveThemeId } from './theme/theme-runtime';
 
@@ -13,6 +14,8 @@ applyTheme(getActiveThemeId());
 
 // 部署新版后旧标签页的 chunk 会 404：自动刷新一次（sessionStorage 防循环），失败再交给 AppErrorBoundary
 installChunkReloadHandler();
+// 脚本错误 / 未处理的 Promise 拒绝上报到服务端日志（限量、去重）
+installErrorReporter();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

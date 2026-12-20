@@ -8,6 +8,10 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # TypeScript 7（Go 原生编译器）生态未跟上，暂缓大版本
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -16,3 +20,7 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    ignore:
+      # 只跟 Node 偶数 LTS：奇数大版本（25、27…）不是 LTS
+      - dependency-name: node
+        versions: ["25.x", "27.x", "29.x"]

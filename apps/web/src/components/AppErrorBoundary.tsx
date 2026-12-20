@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { isChunkLoadError, reloadOnceForChunkError } from '../lib/chunk-reload';
+import { reportClientError } from '../lib/error-reporter';
 
 type AppErrorBoundaryProps = {
   children: ReactNode;
@@ -27,6 +28,7 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
 
   componentDidCatch(error: unknown, info: ErrorInfo) {
     console.error('[moment-pic] 页面渲染出错', error, info.componentStack);
+    reportClientError(isChunkLoadError(error) ? 'chunk' : 'boundary', error, info.componentStack?.trim().split('\n')[0]);
     if (isChunkLoadError(error)) {
       const reloading = (this.props.tryAutoReload ?? (() => reloadOnceForChunkError()))();
       if (reloading) this.setState({ kind: 'reloading' });

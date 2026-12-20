@@ -1,3 +1,4 @@
+import { coverThumbnailUrl } from "../lib/cover-url.js";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -73,7 +74,7 @@ const toAlbumNode = (root: LibraryRootRecord, album: AlbumRecord): DirectoryAlbu
   albumId: album.id,
   sourceType: album.sourceType,
   assetCount: album.assetCount,
-  coverUrl: album.coverAssetId ? `/api/v1/assets/${album.coverAssetId}/thumbnail` : null,
+  coverUrl: coverThumbnailUrl(album.coverAssetId),
   updatedAt: album.updatedAt,
   childCount: 0
 });

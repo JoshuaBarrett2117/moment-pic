@@ -75,7 +75,7 @@ try {
   const cookie = String(login.headers.get("set-cookie")).split(";")[0];
   const authed = (url, init = {}) => fetch(`${base}/api/v1${url}`, { ...init, headers: { "content-type": "application/json", cookie, ...(init.headers ?? {}) } }).then((r) => r.json());
   const list = await waitFor("首次扫描完成", async () => {
-    const health = await (await fetch(`${base}/api/v1/health`)).json();
+    const health = await authed("/health");
     const body = await authed("/albums?pageSize=50");
     return !health.data.scan?.busy && body.data.items.length === albums.length ? body.data.items : null;
   }, 120000);

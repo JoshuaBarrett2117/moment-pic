@@ -6,6 +6,7 @@ import test from "node:test";
 import { buildApp } from "../app.js";
 import { env } from "../config/env.js";
 import { getDb } from "../db/sqlite.js";
+import { testSessionCookie } from "../test-support/session.js";
 
 test("health 数据库路径不可用返回 503，免鉴权且不泄露路径", async () => {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "health-unavailable-"));
@@ -21,10 +22,19 @@ test("health 数据库路径不可用返回 503，免鉴权且不泄露路径", 
   } finally { await app.close(); env.sqlitePath = previous; await fs.rm(directory, { recursive: true, force: true }); }
 });
 
-test("health SELECT 1 成功返回真实版本、uptime/时延，SQLite 锁等待为 2000ms", async () => {
+test("health 未登录只返回 status / db，不暴露版本和 uptime", async () => {
   const app = buildApp();
   try {
     const response = await app.inject("/api/v1/health");
+    assert.equal(response.statusCode, 200);
+    assert.deepEqual(response.json().data, { status: "ok", db: "ok" });
+  } finally { await app.close(); }
+});
+
+test("health SELECT 1 成功返回真实版本、uptime/时延，SQLite 锁等待为 2000ms", async () => {
+  const app = buildApp();
+  try {
+    const response = await app.inject({ url: "/api/v1/health", headers: { cookie: testSessionCookie() } });
     assert.equal(response.statusCode, 200);
     const health = response.json().data;
     const pkg = JSON.parse(await fs.readFile(new URL("../../package.json", import.meta.url), "utf8"));

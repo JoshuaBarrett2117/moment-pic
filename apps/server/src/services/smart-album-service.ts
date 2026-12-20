@@ -1,3 +1,4 @@
+import { coverThumbnailUrl } from "../lib/cover-url.js";
 import { validateAiEndpoint } from "../lib/ai-endpoint.js";
 import path from "node:path";
 
@@ -343,7 +344,7 @@ export const listSmartAlbums = async (
     items: result.items.map((item): SmartAlbumListItemDTO => ({
       id: item.id,
       name: item.name,
-      coverUrl: item.coverAssetId ? `/api/v1/assets/${item.coverAssetId}/thumbnail` : null,
+      coverUrl: coverThumbnailUrl(item.coverAssetId),
       albumCount: item.albumCount,
       assetCount: item.assetCount,
       status: item.status,
@@ -365,7 +366,7 @@ export const getSmartAlbumDetail = async (smartAlbumId: string): Promise<SmartAl
   return {
     id: item.id,
     name: item.name,
-    coverUrl: item.coverAssetId ? `/api/v1/assets/${item.coverAssetId}/thumbnail` : null,
+    coverUrl: coverThumbnailUrl(item.coverAssetId),
     albumCount: item.albumCount,
     assetCount: item.assetCount,
     sourceSummary: item.sourceSummary,
@@ -392,7 +393,7 @@ export const getSmartAlbumMembers = async (smartAlbumId: string): Promise<SmartA
         name: album.name,
         sourceType: album.sourceType,
         assetCount: album.assetCount,
-        coverUrl: album.coverAssetId ? `/api/v1/assets/${album.coverAssetId}/thumbnail` : null,
+        coverUrl: coverThumbnailUrl(album.coverAssetId),
         isFavorite: Boolean(album.isFavorite),
         updatedAt: album.updatedAt,
         sourceEngine: member.sourceEngine,

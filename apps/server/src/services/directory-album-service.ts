@@ -205,6 +205,10 @@ export const listDirectoryAlbums = async (input?: {
 }): Promise<DirectoryAlbumsDTO> => {
   if (!input?.libraryRootId) {
     const roots = listLibraryRootsDb().filter((root) => root.enabled);
+    // 只有一个图库根时直接显示它的内容，不必先点一张孤零零的根目录卡
+    if (roots.length === 1) {
+      return listDirectoryAlbums({ libraryRootId: roots[0].id, relativePath: "" });
+    }
     const items = await Promise.all(roots.map(async (root): Promise<DirectoryAlbumNodeDTO> => {
       const albums = listAlbumsByLibraryRootIdDb(root.id);
       const albumBySourcePath = new Map(albums.map((album) => [toPathKey(album.sourcePath), album]));

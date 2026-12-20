@@ -12,11 +12,13 @@ type AlbumCardProps = {
   onShare?: (album: AlbumListItemDTO) => void;
 };
 
-export const formatAlbumDate = (value: string | null | undefined): string => {
+/** 卡片日期：今年显示 `12/19`，往年加年份 `2025/12/19`，跨年的图集也分得清。 */
+export const formatAlbumDate = (value: string | null | undefined, now: Date = new Date()): string => {
   if (!value) return '';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '';
-  return `${String(date.getMonth() + 1).padStart(2, '0')}/${String(date.getDate()).padStart(2, '0')}`;
+  const monthDay = `${String(date.getMonth() + 1).padStart(2, '0')}/${String(date.getDate()).padStart(2, '0')}`;
+  return date.getFullYear() === now.getFullYear() ? monthDay : `${date.getFullYear()}/${monthDay}`;
 };
 
 export function AlbumCard({ album, index, onNavigateToAlbum, onFavoriteToggle, onShare }: AlbumCardProps) {

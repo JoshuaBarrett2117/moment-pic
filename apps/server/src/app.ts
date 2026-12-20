@@ -3,6 +3,8 @@ import { STATUS_CODES } from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import fastifyStatic from "@fastify/static";
+import fastifyCompress from "@fastify/compress";
+import zlib from "node:zlib";
 
 import { env } from "./config/env.js";
 import { getSession } from "./lib/auth.js";
@@ -50,6 +52,10 @@ const appendUtf8Charset = (contentType: string): string => {
 
   return shouldForceUtf8 ? `${contentType}; charset=utf-8` : contentType;
 };
+
+/** 只压缩 JSON 和纯文本（API 响应）；其它类型（图片、HTML、JS、CSS）交给各自的路径处理。 */
+export const API_COMPRESSIBLE_TYPES = /^(application\/json|application\/problem\+json|text\/plain)(\s*;|$)/i;
+export const API_COMPRESS_THRESHOLD_BYTES = 1024;
 
 export const buildApp = () => {
   let startupDbError: unknown = null;
@@ -124,6 +130,18 @@ export const buildApp = () => {
     }
 
     return payload;
+  });
+
+  // API 的 JSON / 纯文本响应压缩（br 优先，其次 gzip；≥1KB 才压）。图片、原图、Range（206）不在类型白名单里或由插件跳过；
+  // 前端静态资源已由 @fastify/static 发送预压缩的 .br/.gz（带 Content-Encoding，插件不会重复压缩）。不解压请求体。
+  app.register(fastifyCompress, {
+    globalCompression: true,
+    globalDecompression: false,
+    encodings: ["br", "gzip"],
+    threshold: API_COMPRESS_THRESHOLD_BYTES,
+    customTypes: API_COMPRESSIBLE_TYPES,
+    brotliOptions: { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 4 } },
+    zlibOptions: { level: 6 }
   });
 
   app.register(healthRoutes);

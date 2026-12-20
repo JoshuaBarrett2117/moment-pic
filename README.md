@@ -38,7 +38,7 @@
 - 所有扫描（启动扫描、手动扫描、目录监听、单图集重扫）排队串行执行，不会互相冲突；重复点「扫描」会直接返回正在进行的任务
 - 内容没有变化的图集重扫后不改更新时间，「最近更新」排序保持准确
 - 支持的图片格式：jpg、jpeg、png、webp、gif、bmp
-- 缩略图后台预热，缓存有容量上限，超出后按最旧优先自动回收
+- 缩略图按屏幕分辨率选 1x / 2x / 3x 档（手机、高分屏不发虚），封面后台预热，缓存有容量上限，超出后按最旧优先自动回收
 
 **浏览**
 
@@ -260,7 +260,7 @@ Lucky、Caddy、群晖自带反代同理：开启 WebSocket 支持，并把反�
 | `PORT` / `HOST` | `3210` / `0.0.0.0` | 监听端口与地址 |
 | `SQLITE_PATH` | `/data/gallery.sqlite` | 数据库文件。用户上传的背景图存放在同级的 `backgrounds/` 目录 |
 | `CACHE_DIR` | `/data/cache` | 缩略图缓存目录 |
-| `CACHE_MAX_BYTES` | `5368709120` | 缓存容量上限（5 GiB），超出后按最旧优先回收 |
+| `CACHE_MAX_BYTES` | `5368709120` | 缓存容量上限（5 GiB），超出后按最旧优先回收。缩略图按设备分辨率分 360 / 720 / 1080 三档按需生成（真实照片 WebP 约 22 / 85 / 175 KB 一张），高分屏设备浏览过的图片缓存约为普通屏的 4–8 倍，图库大且常用手机浏览时可适当调大 |
 | `CACHE_GC_MIN_AGE_HOURS` | `24` | 缓存文件的最短保留时间 |
 | `CACHE_GC_INTERVAL_HOURS` | `6` | 定时清理间隔，设为 `0` 关闭定时清理 |
 | `TRUSTED_PROXIES` | 空 | 反向代理 IP / CIDR，逗号分隔。也决定「内网默认原图」能否拿到真实客户端 IP |
@@ -340,11 +340,14 @@ npm run dev --workspace @moment-pic/web   # 前端 http://localhost:3210，/api 
 npm test             # 服务端 + 前端测试、ESLint、类型检查、构建
 npm run typecheck
 npm run lint:web
+npm run e2e          # 浏览器回归（需先 build:server、build:web，并安装 chromium-headless-shell）
 ```
 
 测试会自动创建临时 SQLite 和缓存目录，不读取 `.env` 和真实图库。
 
-CI（GitHub Actions）：PR 会跑依赖审计、全部测试，并验证 amd64 镜像能构建；合并到 main 后分别在 amd64 / arm64 上原生构建，合成多架构镜像推送到 Docker Hub。
+浏览器回归脚本在 `e2e/`（playwright-core）：`npm run e2e` 生成临时图库、启动已构建的服务端，依次跑冒烟（登录、查看器、部署后 chunk 404 恢复、分享页）、布局稳定性（CLS）和缩略图清晰度（各 DPR）。首次使用先装浏览器：`npx playwright-core install chromium-headless-shell`（Linux 缺系统库时加 `--with-deps`）。单个脚本也可对已运行的实例跑：`BASE=http://127.0.0.1:3210 node e2e/smoke.mjs`。
+
+CI（GitHub Actions）：PR 会跑依赖审计、全部测试，并验证 amd64 镜像能构建，另有一个不阻塞的浏览器回归任务（`e2e`）；合并到 main 后分别在 amd64 / arm64 上原生构建，合成多架构镜像推送到 Docker Hub。
 
 ## 项目结构
 

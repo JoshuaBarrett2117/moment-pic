@@ -92,7 +92,7 @@ docker compose ps                                   # 等待状态变成 healthy
 | `PORT` / `HOST` | `3210` / `0.0.0.0` | 监听端口与地址 |
 | `SQLITE_PATH` | `/data/gallery.sqlite` | 数据库文件。用户上传的背景图存放在同级的 `backgrounds/` 目录 |
 | `CACHE_DIR` | `/data/cache` | 缩略图缓存目录 |
-| `CACHE_MAX_BYTES` | `5368709120` | 缓存容量上限（5 GiB），超出后按最旧优先回收 |
+| `CACHE_MAX_BYTES` | `5368709120` | 缓存容量上限（5 GiB），超出后按最旧优先回收。缩略图按设备分辨率分 360 / 720 / 1080 三档按需生成（真实照片 WebP 约 22 / 85 / 175 KB 一张），高分屏设备浏览过的图片缓存约为普通屏的 4–8 倍，图库大且常用手机浏览时可适当调大 |
 | `CACHE_GC_MIN_AGE_HOURS` | `24` | 缓存文件的最短保留时间 |
 | `CACHE_GC_INTERVAL_HOURS` | `6` | 定时清理间隔，设为 `0` 关闭定时清理 |
 | `TRUSTED_PROXIES` | 空 | 反向代理 IP / CIDR，逗号分隔。也决定「内网默认原图」能否拿到真实客户端 IP |

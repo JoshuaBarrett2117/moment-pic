@@ -8,13 +8,19 @@ import {
   resolvePreviewPreset,
   resolveThumbnailFormat,
   resolveThumbnailSize,
-  sanitizeDimension
+  sanitizeDimension,
+  thumbnailQuality
 } from "./thumbnail-options.js";
 
 test("thumbnail option helpers clamp dimensions and format inputs", () => {
   assert.equal(sanitizeDimension(Number.NaN, 360), 360);
   assert.equal(sanitizeDimension(40, 360), 80);
-  assert.equal(sanitizeDimension(800, 360), 720);
+  assert.equal(sanitizeDimension(800, 360), 800);
+  assert.equal(sanitizeDimension(2000, 360), 1080);
+  assert.equal(thumbnailQuality("webp", 360, 360), 80, "1x 档质量不变，旧缓存键继续有效");
+  assert.equal(thumbnailQuality("jpeg", 360, 360), 82);
+  assert.equal(thumbnailQuality("webp", 720, 720), 75);
+  assert.equal(thumbnailQuality("jpeg", 1080, 1080), 78);
   assert.deepEqual(resolveThumbnailSize({ width: 233.9, height: undefined }), { width: 233, height: 360 });
   assert.equal(resolveThumbnailFormat("webp"), "webp");
   assert.equal(resolveThumbnailFormat("png"), "jpeg");

@@ -5,7 +5,8 @@ import type { Metadata } from "sharp";
 export const DEFAULT_THUMBNAIL_WIDTH = 360;
 export const DEFAULT_THUMBNAIL_HEIGHT = 360;
 export const MIN_THUMBNAIL_SIZE = 80;
-export const MAX_THUMBNAIL_SIZE = 720;
+/** 前端按 360 / 720 / 1080 三档请求（1x / 2x / 3x），见 web lib/asset-thumbnail.ts。 */
+export const MAX_THUMBNAIL_SIZE = 1080;
 
 export type ThumbnailFit = "cover" | "inside";
 export type ThumbnailFormat = "webp" | "jpeg";
@@ -67,6 +68,16 @@ export const resolveThumbnailSize = (input?: { width?: number; height?: number }
   const width = sanitizeDimension(input?.width, DEFAULT_THUMBNAIL_WIDTH);
   const height = sanitizeDimension(input?.height, DEFAULT_THUMBNAIL_HEIGHT);
   return { width, height };
+};
+
+/**
+ * 缩略图编码质量：1x（≤360）WebP 80 / JPEG 82，保持旧缓存键不变；
+ * 2x / 3x 档（720 / 1080）只在高分屏上显示，压缩痕迹不明显，WebP 75 / JPEG 78，体积约省 17%。
+ */
+export const thumbnailQuality = (format: ThumbnailFormat, width: number, height: number): number => {
+  const hiDpi = Math.max(width, height) > DEFAULT_THUMBNAIL_WIDTH;
+  if (format === "webp") return hiDpi ? 75 : 80;
+  return hiDpi ? 78 : 82;
 };
 
 export const resolveThumbnailFormat = (format?: string): ThumbnailFormat => {

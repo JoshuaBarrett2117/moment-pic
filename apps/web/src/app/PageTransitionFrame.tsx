@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { AnimatePresence, m, type Transition, type Variants } from 'motion/react';
+import { AnimatePresence, m, type Transition, type Variants, useReducedMotion } from 'motion/react';
 import type { PageTransitionModeDTO } from '../types/api';
 
 type PageTransitionFrameProps = {
@@ -60,7 +60,9 @@ export function PageTransitionFrame({
   // 每次切换开始时锁定动画模式：系统设置在动画中途才加载完成时，不影响正在进行的这次切换。
   const [locked, setLocked] = useState({ screenKey, mode });
   if (locked.screenKey !== screenKey) setLocked({ screenKey, mode });
-  const activeMode = locked.screenKey === screenKey ? locked.mode : mode;
+  // 系统开启「减少动态效果」：横滑退化为淡入淡出
+  const reduceMotion = useReducedMotion();
+  const activeMode = reduceMotion ? 'normal' : locked.screenKey === screenKey ? locked.mode : mode;
   const variants = activeMode === 'page' ? pageVariants : normalVariants;
   const transition = activeMode === 'page' ? pageTransition : normalTransition;
 

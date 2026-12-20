@@ -37,11 +37,16 @@ export const getViewerHintLines = (touch: boolean): ViewerHintLine[] =>
   touch
     ? [
         { keys: '左右滑动', action: '切换图片' },
-        { keys: '点按图片', action: '显示 / 隐藏工具栏' },
+        { keys: '双击', action: '放大 / 还原' },
         { keys: '双指', action: '缩放' },
+        { keys: '向下滑动', action: '关闭' },
+        { keys: '点按图片', action: '显示 / 隐藏工具栏' },
       ]
     : [
         { keys: '← →', action: '上一张 / 下一张' },
-        { keys: '滚轮', action: '缩放' },
+        { keys: 'Home End', action: '第一张 / 最后一张' },
+        { keys: '滚轮 + −', action: '缩放' },
+        { keys: '双击 / 0', action: '放大 / 还原' },
+        { keys: 'F', action: '全屏' },
         { keys: 'Esc', action: '关闭' },
       ];

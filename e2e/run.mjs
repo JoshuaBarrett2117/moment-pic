@@ -82,7 +82,7 @@ try {
   const big = list.find((item) => item.assetCount === 60);
   const share = await authed(`/albums/${big.id}/share`, { method: "POST", body: JSON.stringify({ password: "e2e-share", expiresAt: new Date(Date.now() + 3 * 86400000 + 3600000).toISOString() }) });
   const env = { ...process.env, BASE: base, E2E_PASS: password, E2E_ALBUM: big.id, E2E_SHARE_TOKEN: share.data.token, E2E_SHARE_PASSWORD: "e2e-share" };
-  for (const [script, ...args] of [["smoke.mjs"], ["cls.mjs", big.id, "--assert"], ["sharpness.mjs", big.id, "--assert"], ["mobile.mjs"]]) {
+  for (const [script, ...args] of [["smoke.mjs"], ["cls.mjs", big.id, "--assert"], ["sharpness.mjs", big.id, "--assert"], ["mobile.mjs"], ["a11y.mjs"]]) {
     console.log(`\n=== ${script} ===`);
     const code = await new Promise((resolve) => {
       const child = spawn(process.execPath, [path.join(root, "e2e", script), ...args], { env, stdio: "inherit" });

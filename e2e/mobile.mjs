@@ -60,7 +60,10 @@ await step("相册列表密度与触控热区", async () => {
   await page.waitForTimeout(800);
   const list = await api(page, "/albums?pageSize=50&sortBy=name&sortOrder=asc");
   bigId ||= list.body.data.items.reduce((a, b) => (b.assetCount > a.assetCount ? b : a)).id;
-  small = list.body.data.items.filter((item) => item.id !== bigId).sort((a, b) => a.assetCount - b.assetCount)[0];
+  // 结束弹窗要有「下一个图集」：排除界面默认排序下的最后一个图集（默认排序与 name 排序不一定一致）
+  const ordered = (await api(page, "/albums?pageSize=50")).body.data.items;
+  const lastId = ordered.at(-1)?.id;
+  small = list.body.data.items.filter((item) => item.id !== bigId && item.id !== lastId).sort((a, b) => a.assetCount - b.assetCount)[0];
   const layout = await page.evaluate(() => {
     const cards = [...document.querySelectorAll(".mp-cover-card")].map((el) => el.getBoundingClientRect());
     const firstTop = Math.round(cards[0]?.top ?? 0);

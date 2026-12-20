@@ -307,7 +307,7 @@ export const AlbumDetailScreen: FC<AlbumDetailScreenProps> = ({ albumId, onBack,
                     {isUpdatingFavorite ? <Loader2 className="h-4 w-4 animate-spin" /> : <Star className={`h-4 w-4 ${album?.isFavorite ? 'fill-current text-favorite' : ''}`} />}
                     <span className={album?.isFavorite ? 'text-favorite' : ''}>{album?.isFavorite ? '已收藏' : '收藏'}</span>
                   </button>
-                  <button type="button" onClick={() => setIsShareDialogOpen(true)} className={iconButton} title="分享图集">
+                  <button type="button" onClick={() => setIsShareDialogOpen(true)} className={iconButton} title="分享图集" aria-label="分享图集">
                     <Share2 className="h-4 w-4" />
                     <span className="hidden sm:inline">分享</span>
                   </button>

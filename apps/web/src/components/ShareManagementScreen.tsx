@@ -115,18 +115,18 @@ export const ShareManagementScreen: FC<ShareManagementScreenProps> = () => {
                     type="button"
                     onClick={() => void handleCopy(item)}
                     className="flex h-10 w-10 items-center justify-center rounded-full bg-secondary-container text-on-secondary-container transition-all hover:brightness-95"
-                    title="复制链接"
+                    title="复制链接" aria-label="复制链接"
                   >
                     <Copy className="h-4 w-4" />
                   </button>
-                  <button type="button" onClick={() => void handleReset(item)} className="flex h-10 w-10 items-center justify-center rounded-full bg-secondary-container text-on-secondary-container" title="重置密码">
+                  <button type="button" onClick={() => void handleReset(item)} className="flex h-10 w-10 items-center justify-center rounded-full bg-secondary-container text-on-secondary-container" title="重置密码" aria-label="重置密码">
                     <KeyRound className="h-4 w-4" />
                   </button>
                   <button
                     type="button"
                     onClick={() => void handleDelete(item.id)}
                     className="flex h-10 w-10 items-center justify-center rounded-full bg-error/10 text-error transition-all hover:bg-error/20"
-                    title="删除分享"
+                    title="删除分享" aria-label="删除分享"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>

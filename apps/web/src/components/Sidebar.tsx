@@ -2,7 +2,8 @@ import { AnimatePresence, m } from 'motion/react';
 import {
   Clock, FolderTree, HardDrive, Home, Images, Layers3, Loader2, LogOut, RefreshCw, Search, Settings, Share2, Star, UserRound, X,
 } from 'lucide-react';
-import { type FC, type ReactNode, useState } from 'react';
+import { type FC, type ReactNode, useRef, useState } from 'react';
+import { useModal } from '../hooks/useModal';
 import { useAppNavigation, type NavKey } from '../app/app-navigation';
 import { useCurrentUser } from '../app/current-user';
 import { useMobile } from '../hooks';
@@ -196,6 +197,48 @@ const Brand: FC<{ rail?: boolean }> = ({ rail }) => (
 );
 
 /** 手机端：底部玻璃标签栏 + 「我的」抽屉。 */
+/** 手机「我的」底部弹层：模态（背景 inert、焦点锁定、Esc 关闭、关闭后焦点回到「我的」按钮）。 */
+const MeSheet: FC<{ onClose: () => void }> = ({ onClose }) => {
+  const sheetRef = useRef<HTMLDivElement | null>(null);
+  useModal(sheetRef, { onEscape: onClose });
+  return (
+    <>
+      <m.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        onClick={onClose}
+        aria-hidden="true"
+        data-modal-backdrop=""
+        className="fixed inset-0 z-50 mp-scrim"
+      />
+      <m.div
+        ref={sheetRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="me-sheet-title"
+        initial={{ y: '100%' }}
+        animate={{ y: 0 }}
+        exit={{ y: '100%' }}
+        transition={{ type: 'spring', damping: 30, stiffness: 300 }}
+        className="mp-glass-solid fixed inset-x-0 bottom-0 z-50 flex max-h-[82dvh] flex-col rounded-t-[24px] px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] pt-3"
+      >
+        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-outline/30" aria-hidden="true" />
+        <div className="mb-2 flex items-center justify-between px-2">
+          <span id="me-sheet-title" className="mp-title text-lg">我的</span>
+          <button type="button" onClick={onClose} aria-label="关闭" className="mp-hit rounded-full p-2 text-outline">
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+        <div className="custom-scrollbar flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
+          <SidebarNav showBrowse={false} onAfterNavigate={onClose} />
+          <SidebarFooter onAfterNavigate={onClose} />
+        </div>
+      </m.div>
+    </>
+  );
+};
+
 const MobileTabBar: FC = () => {
   const nav = useAppNavigation();
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -229,38 +272,7 @@ const MobileTabBar: FC = () => {
       </nav>
 
       <AnimatePresence>
-        {sheetOpen && (
-          <>
-            <m.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setSheetOpen(false)}
-              className="fixed inset-0 z-50 mp-scrim"
-            />
-            <m.div
-              role="dialog"
-              aria-label="我的"
-              initial={{ y: '100%' }}
-              animate={{ y: 0 }}
-              exit={{ y: '100%' }}
-              transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-              className="mp-glass-solid fixed inset-x-0 bottom-0 z-50 flex max-h-[82dvh] flex-col rounded-t-[24px] px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] pt-3"
-            >
-              <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-outline/30" />
-              <div className="mb-2 flex items-center justify-between px-2">
-                <span className="mp-title text-lg">我的</span>
-                <button type="button" onClick={() => setSheetOpen(false)} aria-label="关闭" className="rounded-full p-2 text-outline">
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-              <div className="custom-scrollbar flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
-                <SidebarNav showBrowse={false} onAfterNavigate={() => setSheetOpen(false)} />
-                <SidebarFooter onAfterNavigate={() => setSheetOpen(false)} />
-              </div>
-            </m.div>
-          </>
-        )}
+        {sheetOpen && <MeSheet key="me-sheet" onClose={() => setSheetOpen(false)} />}
       </AnimatePresence>
     </>
   );

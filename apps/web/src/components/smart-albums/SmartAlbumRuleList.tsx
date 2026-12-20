@@ -60,7 +60,7 @@ export function SmartAlbumRuleList({
                 <button
                   onClick={() => onEditRule(rule)}
                   className="rounded-xl bg-surface px-3 py-2 text-sm font-semibold text-on-surface"
-                  title="编辑规则"
+                  title="编辑规则" aria-label="编辑规则"
                 >
                   <Edit2 className="h-4 w-4" />
                 </button>
@@ -71,7 +71,7 @@ export function SmartAlbumRuleList({
                 >
                   {testingRuleId === rule.id ? '测试中...' : '测试命中'}
                 </button>
-                <button onClick={() => onDeleteRule(rule.id)} className="rounded-xl bg-error-container px-3 py-2 text-sm font-semibold text-on-error-container" title="删除规则">
+                <button onClick={() => onDeleteRule(rule.id)} className="rounded-xl bg-error-container px-3 py-2 text-sm font-semibold text-on-error-container" title="删除规则" aria-label="删除规则">
                   <Trash2 className="h-4 w-4" />
                 </button>
               </div>

@@ -233,6 +233,22 @@
     color: var(--mp-text);
     border: 1px solid var(--mp-border);
   }
+  /* 表单焦点：去掉浏览器默认 outline，改为主题色描边 + 外发光（玫瑰纸感下也清楚） */
+  .mp-input {
+    outline: none;
+  }
+  .mp-input:focus-visible {
+    border-color: var(--mp-accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--mp-accent) 38%, transparent);
+  }
+  /* 组合控件（排序下拉 + 正倒序）：只在键盘聚焦时显示外框 */
+  .mp-focus-within:has(:focus-visible) {
+    border-color: var(--mp-accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--mp-accent) 38%, transparent);
+  }
+  .mp-focus-within :focus-visible {
+    outline: none;
+  }
   /* 小按钮的点击热区扩到 44×44（视觉尺寸不变），满足触屏最小目标 */
   /* :where 零优先级：元素自身的 absolute / fixed 优先 */
   :where(.mp-hit) {
@@ -338,10 +354,11 @@
     transition: border-color 160ms ease, box-shadow 160ms ease;
   }
 
+  /* 焦点外发光原为 --mp-accent-soft（约 16%），玫瑰纸感底色上几乎看不出，提高到 38% */
   .mp-field:focus-within,
   .wobbly-border:focus-within {
     border-color: var(--mp-accent);
-    box-shadow: 0 0 0 3px var(--mp-accent-soft);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--mp-accent) 38%, transparent);
   }
 
   .mp-chip,

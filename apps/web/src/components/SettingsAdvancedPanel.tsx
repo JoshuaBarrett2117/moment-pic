@@ -69,7 +69,7 @@ export const SettingsAdvancedPanel: FC<SettingsAdvancedPanelProps> = ({
                   disabled={isSavingConfig}
                   className="sr-only peer"
                 />
-                <div className="w-14 h-7 bg-outline/20 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[4px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-primary" />
+                <div className="w-14 h-7 bg-outline/20 peer-focus-visible:ring-2 peer-focus-visible:ring-primary/60 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-transparent rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[4px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-primary" />
               </label>
             </div>
           </div>
@@ -100,7 +100,7 @@ export const SettingsAdvancedPanel: FC<SettingsAdvancedPanelProps> = ({
                       }
                     }}
                     disabled={isSavingConfig}
-                    className="w-28 rounded-xl border border-outline/20 bg-surface px-3 py-2 text-center font-semibold text-on-surface outline-none focus:border-primary disabled:opacity-50"
+                    className="w-28 rounded-xl border border-outline/20 bg-surface px-3 py-2 text-center font-semibold text-on-surface mp-input focus:border-primary disabled:opacity-50"
                   />
                   <span className="text-sm text-outline">毫秒</span>
                 </div>
@@ -233,7 +233,7 @@ const GridWidthInput: FC<GridWidthInputProps> = ({ label, description, value, on
           }
         }}
         disabled={isSavingConfig}
-        className="w-24 rounded-xl border border-outline/20 bg-surface-container-highest px-3 py-2 text-center font-semibold text-on-surface outline-none focus:border-primary disabled:opacity-50"
+        className="w-24 rounded-xl border border-outline/20 bg-surface-container-highest px-3 py-2 text-center font-semibold text-on-surface mp-input focus:border-primary disabled:opacity-50"
       />
       <span className="text-sm text-outline">px</span>
     </div>

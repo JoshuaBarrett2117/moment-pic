@@ -1,4 +1,4 @@
-import { m } from 'motion/react';
+import { m, useReducedMotion } from 'motion/react';
 import { Images, Search } from 'lucide-react';
 
 export function GalleryEmptyState({
@@ -8,6 +8,7 @@ export function GalleryEmptyState({
   title: string;
   description: string;
 }) {
+  const reduceMotion = useReducedMotion();
   return (
     <m.div
       initial={{ opacity: 0, scale: 0.9 }}
@@ -18,8 +19,9 @@ export function GalleryEmptyState({
       <div className="relative">
         <Images className="h-24 w-24 stroke-[1] text-outline/20" />
         <m.div
-          animate={{ rotate: [0, 15, -5, 0] }}
-          transition={{ repeat: Infinity, duration: 2.5, ease: 'easeInOut' }}
+          // 减少动态效果时不做无限摆动
+          animate={reduceMotion ? undefined : { rotate: [0, 15, -5, 0] }}
+          transition={reduceMotion ? undefined : { repeat: Infinity, duration: 2.5, ease: 'easeInOut' }}
           className="absolute -bottom-2 -right-2 -rotate-12 rounded-2xl bg-primary-container p-2.5 text-on-primary-container shadow-lg"
         >
           <Search className="h-6 w-6" />

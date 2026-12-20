@@ -1,6 +1,6 @@
 import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
-import { LazyMotion } from 'motion/react';
+import { LazyMotion, MotionConfig } from 'motion/react';
 import App from './App.tsx';
 import { AppErrorBoundary } from './components/AppErrorBoundary.tsx';
 import { ToastProvider } from './components/Toast.tsx';
@@ -19,9 +19,12 @@ createRoot(document.getElementById('root')!).render(
     <AppErrorBoundary>
     {/* 动画特性异步加载；strict 确保没有组件误用完整的 motion.* */}
     <LazyMotion features={() => import('./motion-features').then((mod) => mod.default)} strict>
-      <ToastProvider>
-        <App />
-      </ToastProvider>
+      {/* 系统开启「减少动态效果」时：motion 的位移 / 缩放 / 布局动画全部关闭，只保留透明度过渡 */}
+      <MotionConfig reducedMotion="user">
+        <ToastProvider>
+          <App />
+        </ToastProvider>
+      </MotionConfig>
     </LazyMotion>
     </AppErrorBoundary>
   </StrictMode>,

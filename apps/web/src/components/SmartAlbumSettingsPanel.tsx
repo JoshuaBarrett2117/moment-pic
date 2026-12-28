@@ -231,6 +231,22 @@ export const SmartAlbumSettingsPanel: React.FC<SmartAlbumSettingsPanelProps> = (
         onRebuild={handleRebuild}
       />
 
+      {/* AI 配置放在规则列表前面：全自动模式会生成几百条规则，放在后面会被推到页面最底下，看起来像“不见了”。 */}
+      {localAiConfig && (
+        <SmartAlbumAiConfigPanel
+          config={localAiConfig}
+          tokenInput={aiTokenInput}
+          isMobile={isMobile}
+          isSaving={savingAi}
+          isTestingConnection={testingAiConnection}
+          connectionSummary={aiConnectionSummary}
+          onConfigChange={(updater) => setLocalAiConfig((prev) => prev ? updater(prev) : prev)}
+          onTokenInputChange={setAiTokenInput}
+          onTestConnection={() => void handleTestAiConnection()}
+          onSave={() => void handleSaveAiConfig()}
+        />
+      )}
+
       <SmartAlbumRuleEditor
         draftRule={draftRule}
         isEditing={Boolean(editingRuleId)}
@@ -249,20 +265,6 @@ export const SmartAlbumSettingsPanel: React.FC<SmartAlbumSettingsPanelProps> = (
         onDeleteRule={(ruleId) => void handleDeleteRule(ruleId)}
       />
 
-      {localAiConfig && (
-        <SmartAlbumAiConfigPanel
-          config={localAiConfig}
-          tokenInput={aiTokenInput}
-          isMobile={isMobile}
-          isSaving={savingAi}
-          isTestingConnection={testingAiConnection}
-          connectionSummary={aiConnectionSummary}
-          onConfigChange={(updater) => setLocalAiConfig((prev) => prev ? updater(prev) : prev)}
-          onTokenInputChange={setAiTokenInput}
-          onTestConnection={() => void handleTestAiConnection()}
-          onSave={() => void handleSaveAiConfig()}
-        />
-      )}
     </div>
   );
 };

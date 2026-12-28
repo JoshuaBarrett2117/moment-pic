@@ -1,5 +1,14 @@
 # 更新日志
 
+## 0.2.1（2026-12-28）
+
+> 镜像标签 `v0.2.1` / `0.2.1`。只升级依赖，没有数据库迁移（`user_version` 仍为 8），可以直接从 0.2.0 升级，回滚也不用还原数据库。
+
+### 依赖
+- `better-sqlite3` 12.8 → 13.2.0：13 改用 N-API，各平台的预编译文件（linux-x64 / arm64、musl、macOS、Windows）直接放在包里，不再依赖 `prebuild-install`，安装时不跑 `node-gyp`（`gypfile: false`），镜像 `prod-deps` 阶段装出来的 `node_modules/better-sqlite3/prebuilds` 原样复制进运行镜像。内置 SQLite 3.54.1。项目用到的 API（`pragma`、`prepare`、`transaction`、`backup` 等）没有变化。0.2.0 时暂缓的原因（npm 安装时仍触发 `node-gyp rebuild`）在 13.0.2 起已修复。
+- `ws` 8.23.2 → 8.23.4：取代 Dependabot #55（8.23.3），并带上 8.23.4 的两个远程 DoS 修复（GHSA-8862-65x6-997w、GHSA-25qv-j4h4-x525）。
+- `motion` 14.12 → 15.0.3（取代 Dependabot #56）：项目只用 `LazyMotion` + `domAnimation`、`m.*`、`AnimatePresence`、`MotionConfig reducedMotion="user"`，查看器手势是自己实现的，不用 motion 的 `drag` / `layout`，15 的变化（挂载时 `opacity: 0` 写成 `0.001`、退出中的元素自动加 `inert`、`layout` / `drag` 按需异步加载）不需要改代码。
+
 ## 0.2.0（2026-12-20）
 
 > 镜像标签 `v0.2.0` / `0.2.0`。下面「2026-11」一节是同一版本此前已上线 main、但未单独打 tag 的改动。
